@@ -1,0 +1,87 @@
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { geometryBounds } from './data.ts';
+import type { Neighborhood, NeighborhoodCollection } from './data.ts';
+
+const normalStyle: L.PathOptions = { color: '#245b9c', weight: 1, opacity: 0.7, fillColor: '#5489ae', fillOpacity: 0.1 };
+const selectedStyle: L.PathOptions = { color: '#126b59', weight: 3, opacity: 1, fillColor: '#37a88b', fillOpacity: 0.3 };
+
+export function createNeighborhoodMap(onSelect: (id: string) => void, onTileError: (failed: boolean) => void) {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const map = L.map('map', { zoomControl: false, minZoom: 10, maxZoom: 19, zoomSnap: 0.5 })
+    .setView([2.935, -75.278], 13);
+  map.attributionControl.setPrefix(false);
+  const tiles = L.tileLayer(import.meta.env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: import.meta.env.VITE_TILE_ATTRIBUTION
+      || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    keepBuffer: 1,
+    updateWhenIdle: true,
+  }).addTo(map);
+  tiles.on('tileerror', () => onTileError(true));
+  map.attributionControl.addAttribution('Contornos: <a href="https://srvansvargweb.ansv.gov.co/server/rest/services/Hosted/MapaSiniestralidadNeiva/FeatureServer/4" target="_blank" rel="noopener noreferrer">ANSV / POT Neiva</a>');
+
+  const visible = L.featureGroup().addTo(map);
+  const layers = new Map<string, L.Path>();
+  let selectedId: string | null = null;
+  let allBounds: L.LatLngBounds | null = null;
+
+  function setData(collection: NeighborhoodCollection) {
+    visible.clearLayers();
+    layers.clear();
+    const group = L.geoJSON(collection, {
+      style: { ...normalStyle, className: 'neighborhood-outline' },
+      onEachFeature(feature, layer) {
+        const neighborhood = feature as Neighborhood;
+        const id = neighborhood.properties.id;
+        const path = layer as L.Path;
+        const tooltip = document.createElement('span');
+        tooltip.textContent = neighborhood.properties.name;
+        path.bindTooltip(tooltip, { sticky: true, className: 'neighborhood-tooltip', direction: 'top' });
+        path.on('click', () => onSelect(id));
+        path.on('mouseover', () => {
+          if (id !== selectedId) path.setStyle({ weight: 2, fillOpacity: 0.22 });
+        });
+        path.on('mouseout', () => path.setStyle(id === selectedId ? selectedStyle : normalStyle));
+        layers.set(id, path);
+      },
+    });
+    allBounds = group.getBounds();
+  }
+
+  function setVisible(features: Neighborhood[], selection: string | null) {
+    selectedId = selection;
+    visible.clearLayers();
+    for (const feature of features) {
+      const layer = layers.get(feature.properties.id)!;
+      layer.setStyle(feature.properties.id === selectedId ? selectedStyle : normalStyle);
+      visible.addLayer(layer);
+      const path = layer.getElement();
+      if (path) {
+        path.setAttribute('data-neighborhood-id', feature.properties.id);
+        path.setAttribute('data-selected', String(feature.properties.id === selectedId));
+        path.setAttribute('aria-hidden', 'true');
+      }
+    }
+    if (selectedId) layers.get(selectedId)?.bringToFront();
+  }
+
+  function fit(feature?: Neighborhood) {
+    const bounds = feature ? L.latLngBounds(geometryBounds(feature.geometry)) : allBounds;
+    if (bounds?.isValid()) {
+      // The first paint or a responsive layout can change the container after Leaflet initializes.
+      map.invalidateSize({ pan: true, animate: false });
+      map.fitBounds(bounds, { padding: [32, 48], maxZoom: feature ? 17 : 13.5, animate: !reducedMotion.matches, duration: 0.35 });
+    }
+  }
+
+  const resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: true, animate: false }));
+  resizeObserver.observe(map.getContainer());
+
+  return {
+    setData, setVisible, fit,
+    zoomIn: () => map.zoomIn(),
+    zoomOut: () => map.zoomOut(),
+    retryTiles: () => { onTileError(false); tiles.redraw(); },
+  };
+}

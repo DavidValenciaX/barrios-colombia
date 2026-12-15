@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#15364a" />
+    <meta name="description" content="Encuentra los barrios de Neiva, Huila, y explora sus límites en un mapa con información pública." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Barrios — Encuentra tu lugar en Neiva</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#search">Ir al buscador de barrios</a>
+    <div class="app">
+      <header class="site-header">
+        <a class="brand" href="./" aria-label="Barrios, inicio">
+          <svg class="brand-mark" viewBox="0 0 42 42" fill="none" aria-hidden="true"><path d="m3 10 15-6 5 13-9 9-11-4Z" fill="#245b9c"/><path d="m23 4 16 6v14l-12-6Z" fill="#167c68"/><path d="m16 29 9-8 14 7-15 10-14-5Z" fill="#82b8cb"/></svg>
+          <span>barrios<span class="brand-dot">.</span></span>
+        </a>
+        <span class="city-indicator"><span class="city-dot" aria-hidden="true"></span>Neiva, Huila<span class="city-country">Colombia</span></span>
+        <button class="text-button source-trigger" type="button" data-open-sources><span class="icon" data-icon="info"></span><span>Sobre los datos</span></button>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar" aria-label="Buscador de barrios">
+          <div class="search-panel">
+            <div class="sidebar-intro"><h1>Encuentra tu barrio</h1><p>Un nombre. Su lugar en el mapa.</p></div>
+            <form id="search-form" role="search">
+              <label class="sr-only" for="search">Buscar un barrio de Neiva</label>
+              <div class="search-box"><span class="icon" data-icon="search"></span><input id="search" name="barrio" type="search" placeholder="Timanco, Las Granjas…" autocomplete="off" spellcheck="false" aria-controls="results" /><button id="clear-search" class="icon-button" type="button" aria-label="Borrar búsqueda" hidden><span class="icon" data-icon="close"></span></button><kbd class="search-shortcut" aria-hidden="true">/</kbd></div>
+              <div class="filter-row"><label for="commune">Comuna</label><select id="commune" name="comuna"><option value="all">Todas las comunas</option></select></div>
+            </form>
+          </div>
+
+          <section id="selection" class="selection" aria-labelledby="selection-name" hidden>
+            <button id="close-selection" class="back-button" type="button"><span class="icon" data-icon="back"></span>Volver a resultados</button>
+            <span class="selection-location">Neiva, Huila</span>
+            <h2 id="selection-name" tabindex="-1"></h2>
+            <p id="selection-commune" class="commune-badge"></p>
+            <dl class="selection-facts"><div><dt>Área aproximada</dt><dd id="selection-area"></dd></div><div><dt>Fuente del contorno</dt><dd id="selection-source"></dd></div></dl>
+            <p id="selection-quality" class="quality-note" hidden>La fuente no asigna una comuna a esta área.</p>
+            <button id="share" class="primary-button" type="button"><span class="icon" data-icon="link"></span>Copiar enlace del barrio</button>
+            <button class="selection-source-link text-button" type="button" data-open-sources>Consultar procedencia y fechas</button>
+          </section>
+
+          <section id="results-section" class="results-section" aria-label="Resultados de la búsqueda">
+            <div class="results-heading"><p id="result-count" role="status" aria-live="polite">Cargando barrios…</p><span class="results-hint">Selecciona para explorar</span></div>
+            <ul id="results" class="results"></ul>
+            <div id="empty-state" class="empty-state" hidden><span class="empty-icon icon" data-icon="search"></span><h2>No encontramos ese barrio</h2><p>Prueba con una parte del nombre o cambia la comuna. La fuente puede no incluir todos los sectores.</p><button id="reset-filters" class="secondary-button" type="button">Ver todas las áreas</button></div>
+            <div id="loading-error" class="empty-state" role="alert" hidden><h2>No pudimos cargar los barrios</h2><p id="loading-error-message">Revisa tu conexión e inténtalo de nuevo.</p><button id="retry-data" class="secondary-button" type="button">Reintentar</button></div>
+          </section>
+
+          <footer class="sidebar-footer"><span class="footer-mark" aria-hidden="true"></span><span>Hecho para encontrar tu lugar.</span><span class="version">v0.1</span></footer>
+        </aside>
+
+        <section class="map-shell" aria-label="Mapa de los barrios de Neiva">
+          <div id="map" aria-label="Mapa interactivo. También puedes seleccionar un barrio con el buscador." tabindex="0"></div>
+          <div class="map-place"><span class="place-pin icon" data-icon="pin"></span><div><strong>Neiva</strong><span>Huila, Colombia</span></div></div>
+          <div class="map-actions" aria-label="Controles del mapa"><button id="zoom-in" class="map-button" type="button" aria-label="Acercar mapa"><span class="icon" data-icon="plus"></span></button><button id="zoom-out" class="map-button" type="button" aria-label="Alejar mapa"><span class="icon" data-icon="minus"></span></button><span class="control-divider"></span><button id="reset-map" class="map-button" type="button" aria-label="Ver todo Neiva" title="Ver todo Neiva"><span class="icon" data-icon="expand"></span></button></div>
+          <div id="tile-error" class="tile-error" role="status" hidden><span>El mapa base no está disponible. Puedes seguir consultando los contornos.</span><button id="retry-tiles" type="button">Reintentar mapa</button></div>
+          <div id="map-tip" class="map-tip"><span class="icon" data-icon="pointer"></span>Selecciona un contorno o busca un barrio</div>
+          <div class="map-legend"><span class="legend-outline" aria-hidden="true"></span><span>Límites de referencia</span><button type="button" data-open-sources aria-label="Acerca de los límites de referencia"><span class="icon" data-icon="info"></span></button></div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="sources-dialog" class="dialog" aria-labelledby="sources-title">
+      <div class="dialog-heading"><h2 id="sources-title">Un mapa con procedencia</h2><button class="icon-button" type="button" data-close-dialog aria-label="Cerrar información"><span class="icon" data-icon="close"></span></button></div>
+      <p>Los contornos vienen de la capa pública <strong>Barrios_Neiva</strong>, publicada por la Agencia Nacional de Seguridad Vial. La mayoría identifica su origen como POT Neiva.</p>
+      <dl class="source-facts"><div><dt>Cobertura de esta versión</dt><dd id="source-count">Neiva, Huila</dd></div><div><dt>Consulta de la fuente</dt><dd id="source-date">Sin fecha disponible</dd></div><div><dt>Fecha de la cartografía</dt><dd>No especificada por la fuente</dd></div><div><dt>Licencia de reutilización</dt><dd id="source-license">No especificada en los metadatos</dd></div></dl>
+      <p class="source-note">Las áreas pueden corresponder a barrios, etapas o urbanizaciones. Sus límites son una referencia y pueden diferir de la delimitación vigente. Los registros sin comuna permanecen identificados.</p>
+      <a class="primary-button external-source" href="https://srvansvargweb.ansv.gov.co/server/rest/services/Hosted/MapaSiniestralidadNeiva/FeatureServer/4" target="_blank" rel="noopener noreferrer">Consultar la fuente pública<span class="icon" data-icon="external"></span></a>
+    </dialog>
+
+    <dialog id="share-dialog" class="dialog share-dialog" aria-labelledby="share-title"><div class="dialog-heading"><h2 id="share-title">Compartir este barrio</h2><button class="icon-button" type="button" data-close-dialog aria-label="Cerrar enlace"><span class="icon" data-icon="close"></span></button></div><p>Selecciona y copia este enlace para abrir el mismo contorno.</p><label class="sr-only" for="share-url">Enlace del barrio</label><input id="share-url" type="url" readonly /></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <noscript><p class="noscript">Activa JavaScript para buscar los barrios y mostrar sus contornos en el mapa.</p></noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

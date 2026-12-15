@@ -1,0 +1,134 @@
+import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
+
+export interface NeighborhoodProperties {
+  id: string;
+  name: string;
+  originalName: string;
+  municipalityCode: string;
+  city: string;
+  department: string;
+  commune: number | null;
+  source: string | null;
+  approvalReference: string | null;
+  sourceId: number;
+}
+
+export type Neighborhood = Feature<Polygon | MultiPolygon, NeighborhoodProperties>;
+export type NeighborhoodCollection = FeatureCollection<Polygon | MultiPolygon, NeighborhoodProperties>;
+export type CommuneFilter = 'all' | 'unassigned' | number;
+
+export interface DatasetMetadata {
+  publisher: string;
+  layerName: string;
+  layerUrl: string;
+  retrievedAt: string;
+  cartographyDate: string | null;
+  license: string | null;
+  featureCount: number;
+  unassignedCommuneCount: number;
+  sha256: string;
+}
+
+const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+
+export function normalize(value: string): string {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+export function searchNeighborhoods(
+  features: Neighborhood[], query: string, commune: CommuneFilter = 'all',
+): Neighborhood[] {
+  const normalized = normalize(query);
+  const tokens = normalized.split(' ').filter(Boolean);
+  const score = (name: string): number => name === normalized ? 0 : name.startsWith(normalized) ? 1 : 2;
+  return features.filter(({ properties }) => {
+    if (commune === 'unassigned' && properties.commune !== null) return false;
+    if (typeof commune === 'number' && properties.commune !== commune) return false;
+    const name = normalize(properties.name);
+    return tokens.every((token) => name.includes(token));
+  }).sort((a, b) => {
+    const rank = normalized ? score(normalize(a.properties.name)) - score(normalize(b.properties.name)) : 0;
+    return rank || collator.compare(a.properties.name, b.properties.name) || collator.compare(a.properties.id, b.properties.id);
+  });
+}
+
+export function communeLabel(commune: number | null): string {
+  return commune === null ? 'Comuna sin asignar' : `Comuna ${commune}`;
+}
+
+export function selectedUrl(currentUrl: string, id: string | null): URL {
+  const url = new URL(currentUrl);
+  if (id) url.searchParams.set('barrio', id);
+  else url.searchParams.delete('barrio');
+  return url;
+}
+
+function ringArea(ring: Position[]): number {
+  let sum = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [longitude, latitude] = ring[i];
+    const [nextLongitude, nextLatitude] = ring[i + 1];
+    sum += (nextLongitude - longitude) * Math.PI / 180
+      * (2 + Math.sin(latitude * Math.PI / 180) + Math.sin(nextLatitude * Math.PI / 180));
+  }
+  return Math.abs(sum * 6371008.8 ** 2 / 2);
+}
+
+export function areaHectares(geometry: Polygon | MultiPolygon): number {
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  return polygons.reduce((total, rings) => {
+    const [outer, ...holes] = rings;
+    return total + Math.max(0, ringArea(outer) - holes.reduce((area, hole) => area + ringArea(hole), 0));
+  }, 0) / 10000;
+}
+
+export function geometryBounds(geometry: Polygon | MultiPolygon): [[number, number], [number, number]] {
+  let south = Infinity, west = Infinity, north = -Infinity, east = -Infinity;
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+  for (const polygon of polygons) for (const ring of polygon) for (const [lng, lat] of ring) {
+    south = Math.min(south, lat);
+    west = Math.min(west, lng);
+    north = Math.max(north, lat);
+    east = Math.max(east, lng);
+  }
+  return [[south, west], [north, east]];
+}
+
+export function validateCollection(value: unknown): asserts value is NeighborhoodCollection {
+  const data = value as NeighborhoodCollection | null;
+  if (!data || data.type !== 'FeatureCollection' || !Array.isArray(data.features) || !data.features.length) {
+    throw new Error('El archivo de barrios está vacío o tiene un formato inválido.');
+  }
+  const ids = new Set<string>();
+  for (const feature of data.features) {
+    const properties = feature?.properties;
+    if (feature?.type !== 'Feature' || !properties || !properties.id || !properties.name
+      || ids.has(properties.id) || !['Polygon', 'MultiPolygon'].includes(feature.geometry?.type)) {
+      throw new Error('Hay un barrio sin nombre, con identificador repetido o sin contorno.');
+    }
+    if (properties.commune !== null && (!Number.isInteger(properties.commune)
+      || properties.commune < 1 || properties.commune > 10)) {
+      throw new Error('La comuna de un barrio no es válida.');
+    }
+    const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+    if (!Array.isArray(polygons) || !polygons.length) throw new Error('Hay un contorno vacío.');
+    for (const polygon of polygons) {
+      if (!Array.isArray(polygon) || !polygon.length) throw new Error('Hay un contorno vacío.');
+      for (const ring of polygon) {
+        if (!Array.isArray(ring) || ring.length < 4
+          || ring[0][0] !== ring.at(-1)?.[0] || ring[0][1] !== ring.at(-1)?.[1]) {
+          throw new Error('Hay un contorno abierto o incompleto.');
+        }
+        for (const position of ring) {
+          if (!Array.isArray(position) || position.length < 2
+            || !Number.isFinite(position[0]) || !Number.isFinite(position[1])
+            || position[0] < -75.7 || position[0] > -74.9 || position[1] < 2.6 || position[1] > 3.4) {
+            throw new Error('Hay coordenadas fuera del área de Neiva.');
+          }
+        }
+      }
+    }
+    ids.add(properties.id);
+  }
+}
