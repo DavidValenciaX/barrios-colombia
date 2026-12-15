@@ -1,0 +1,33 @@
+{
+  "city": "Neiva",
+  "department": "Huila",
+  "municipalityCode": "41001",
+  "publisher": "Agencia Nacional de Seguridad Vial (ANSV)",
+  "layerName": "Barrios_Neiva",
+  "layerUrl": "https://srvansvargweb.ansv.gov.co/server/rest/services/Hosted/MapaSiniestralidadNeiva/FeatureServer/4",
+  "queryUrl": "https://srvansvargweb.ansv.gov.co/server/rest/services/Hosted/MapaSiniestralidadNeiva/FeatureServer/4/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=fid&f=geojson",
+  "metadataUrl": "https://srvansvargweb.ansv.gov.co/portalansv/sharing/rest/content/items/54d967caae5f42cb8e5dbace63fbc769?f=pjson",
+  "retrievedAt": "2026-12-15T20:01:40.352901+00:00",
+  "serviceLastEditedAt": "2026-03-12T15:10:01.135000+00:00",
+  "itemLastModifiedAt": "2026-03-19T22:05:15.543000+00:00",
+  "cartographyDate": null,
+  "license": null,
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 266,
+  "unassignedCommuneCount": 3,
+  "sourceCounts": {
+    "POT Neiva": 263,
+    "Sin especificar": 3
+  },
+  "geometryCounts": {
+    "Polygon": 264,
+    "MultiPolygon": 2
+  },
+  "sha256": "dd106010e548060fac86c4a5870a6933ff1301001c77a40478785aa5395a0172",
+  "notes": [
+    "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "La fecha de modificación del servicio no indica la fecha de la cartografía.",
+    "La fuente no especifica la licencia de reutilización en sus metadatos.",
+    "Se comprueban estructura, conteo y coordenadas; no se certifica la topología ni la vigencia normativa."
+  ]
+}

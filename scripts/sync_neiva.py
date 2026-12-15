@@ -1,0 +1,172 @@
+"""Import the public ANSV layer without third-party Python dependencies."""
+
+import concurrent.futures
+import hashlib
+import json
+import math
+import re
+import unicodedata
+import urllib.parse
+import urllib.request
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LAYER = (
+    "https://srvansvargweb.ansv.gov.co/server/rest/services/Hosted/"
+    "MapaSiniestralidadNeiva/FeatureServer/4"
+)
+ITEM = (
+    "https://srvansvargweb.ansv.gov.co/portalansv/sharing/rest/content/items/"
+    "54d967caae5f42cb8e5dbace63fbc769?f=pjson"
+)
+
+
+def fetch_json(url):
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "Barrios-Neiva/0.1 (public cartography research)"}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        data = json.load(response)
+    if isinstance(data, dict) and "error" in data:
+        raise RuntimeError(f"The source returned an error: {data['error']}")
+    return data
+
+
+def slug(value):
+    normalized = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
+
+
+def display_name(value):
+    lower_words = {"de", "del", "la", "las", "los", "el", "y"}
+    roman = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
+    words = value.strip().split()
+    return " ".join(
+        word if word in roman else word.lower() if i and word.lower() in lower_words else word.capitalize()
+        for i, word in enumerate(words)
+    )
+
+
+def clean_text(value):
+    return value.strip() or None if isinstance(value, str) else None
+
+
+def validate_and_round_geometry(geometry):
+    if not isinstance(geometry, dict) or geometry.get("type") not in {"Polygon", "MultiPolygon"}:
+        raise ValueError("Only Polygon and MultiPolygon geometries can be imported.")
+    polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
+    if not polygons:
+        raise ValueError("Empty geometry.")
+    result = []
+    for polygon in polygons:
+        if not polygon:
+            raise ValueError("Empty polygon.")
+        rings = []
+        for ring in polygon:
+            if len(ring) < 4 or ring[0][:2] != ring[-1][:2]:
+                raise ValueError("A polygon ring must have at least four positions and be closed.")
+            positions = []
+            for position in ring:
+                if len(position) < 2 or not all(
+                    isinstance(n, (float, int)) and not isinstance(n, bool) and math.isfinite(n)
+                    for n in position[:2]
+                ):
+                    raise ValueError("Invalid coordinate.")
+                longitude, latitude = position[:2]
+                if not (-75.7 < longitude < -74.9 and 2.6 < latitude < 3.4):
+                    raise ValueError("Coordinate outside the expected Neiva area; check the CRS.")
+                positions.append([round(longitude, 6), round(latitude, 6)])
+            if len({tuple(position) for position in positions}) < 3:
+                raise ValueError("Degenerate polygon ring after rounding.")
+            rings.append(positions)
+        result.append(rings)
+    return {"type": geometry["type"], "coordinates": result[0] if geometry["type"] == "Polygon" else result}
+
+
+def iso_timestamp(milliseconds):
+    return datetime.fromtimestamp(milliseconds / 1000, timezone.utc).isoformat() if milliseconds else None
+
+
+def main():
+    params = urllib.parse.urlencode({
+        "where": "1=1", "outFields": "*", "outSR": 4326,
+        "returnGeometry": "true", "orderByFields": "fid", "f": "geojson",
+    })
+    query_url = f"{LAYER}/query?{params}"
+    urls = [query_url, f"{LAYER}/query?where=1%3D1&returnCountOnly=true&f=pjson", f"{LAYER}?f=pjson", ITEM]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        collection, count, layer, item = list(pool.map(fetch_json, urls))
+
+    if collection.get("type") != "FeatureCollection" or collection.get("exceededTransferLimit"):
+        raise ValueError("Incomplete or invalid FeatureCollection.")
+    if len(collection.get("features", [])) != count.get("count") or count["count"] < 1:
+        raise ValueError("Downloaded feature count does not match the API count.")
+
+    features = []
+    for feature in collection["features"]:
+        source = feature.get("properties") or {}
+        original_name = clean_text(source.get("nom_barrio"))
+        if not original_name:
+            raise ValueError("A source record has no name.")
+        source_id = source.get("fid", feature.get("id"))
+        if not isinstance(source_id, int):
+            raise ValueError("A source record has no stable numeric identifier.")
+        # Similar names can belong to distinct source polygons. Preserve both.
+        identifier = f"41001-{source_id}-{slug(original_name)}"
+        commune = source.get("no__comuna")
+        features.append({
+            "type": "Feature",
+            "id": identifier,
+            "properties": {
+                "id": identifier,
+                "name": display_name(original_name),
+                "originalName": original_name,
+                "municipalityCode": "41001",
+                "city": "Neiva",
+                "department": "Huila",
+                "commune": commune if isinstance(commune, int) and 1 <= commune <= 10 else None,
+                "source": clean_text(source.get("fuente")),
+                "approvalReference": clean_text(source.get("aprobado")),
+                "sourceId": source_id,
+            },
+            "geometry": validate_and_round_geometry(feature.get("geometry")),
+        })
+    if len({feature["id"] for feature in features}) != len(features):
+        raise ValueError("Duplicate normalized identifiers; review names before importing.")
+    features.sort(key=lambda feature: feature["id"])
+    normalized = {"type": "FeatureCollection", "features": features}
+    serialized = json.dumps(normalized, ensure_ascii=False, separators=(",", ":")) + "\n"
+    digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+    meta = {
+        "city": "Neiva", "department": "Huila", "municipalityCode": "41001",
+        "publisher": "Agencia Nacional de Seguridad Vial (ANSV)",
+        "layerName": layer["name"], "layerUrl": LAYER, "queryUrl": query_url,
+        "metadataUrl": ITEM, "retrievedAt": datetime.now(timezone.utc).isoformat(),
+        "serviceLastEditedAt": iso_timestamp(layer.get("editingInfo", {}).get("lastEditDate")),
+        "itemLastModifiedAt": iso_timestamp(item.get("modified")),
+        "cartographyDate": None, "license": clean_text(item.get("licenseInfo")),
+        "coordinateSystem": "WGS84 (EPSG:4326)", "featureCount": len(features),
+        "unassignedCommuneCount": sum(f["properties"]["commune"] is None for f in features),
+        "sourceCounts": dict(Counter(f["properties"]["source"] or "Sin especificar" for f in features)),
+        "geometryCounts": dict(Counter(f["geometry"]["type"] for f in features)),
+        "sha256": digest,
+        "notes": [
+            "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+            "La fecha de modificación del servicio no indica la fecha de la cartografía.",
+            "La fuente no especifica la licencia de reutilización en sus metadatos.",
+            "Se comprueban estructura, conteo y coordenadas; no se certifica la topología ni la vigencia normativa.",
+        ],
+    }
+    output = ROOT / "public" / "data"
+    output.mkdir(parents=True, exist_ok=True)
+    # Everything is validated before either published file is replaced.
+    (output / "neiva.geojson").write_text(serialized, encoding="utf-8", newline="\n")
+    (output / "neiva.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"Imported {len(features)} named areas. SHA-256: {digest}")
+    print(f"Records without an assigned commune: {meta['unassignedCommuneCount']}")
+
+
+if __name__ == "__main__":
+    main()
