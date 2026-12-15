@@ -32,7 +32,7 @@ El importador compara el número descargado con el conteo del servicio. Rechaza 
 
 Las hectáreas se calculan sobre las geometrías WGS84, restando los huecos y sumando los componentes de un multipolígono. Se presentan como aproximadas.
 
-La copia sirve para desarrollar y revisar el prototipo privado. Antes de distribuir públicamente el conjunto o presentar los límites como vigentes, hace falta aclarar la licencia, la fecha cartográfica y la cobertura con la entidad y Planeación Municipal.
+La copia permite desarrollar y revisar la aplicación publicada en el repositorio personal de DavidValenciaX. La licencia de reutilización, la fecha cartográfica y la cobertura siguen pendientes de aclaración con la entidad y Planeación Municipal; los límites se presentan como referencia.
 
 ## Fuentes para contraste
 

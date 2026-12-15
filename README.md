@@ -2,7 +2,7 @@
 
 Encuentra un barrio de Colombia y consulta su contorno en el mapa. La primera ciudad es **Neiva, Huila**.
 
-Repositorio privado: [davidvalenciapiyion/barrios](https://github.com/davidvalenciapiyion/barrios).
+Repositorio público: [DavidValenciaX/barrios](https://github.com/DavidValenciaX/barrios).
 
 ## Primera versión
 
