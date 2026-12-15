@@ -1,0 +1,148 @@
+import { expect, test } from '@playwright/test';
+
+// Browser tests never fetch, scan or pre-load public map tiles.
+const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6cIAAAAAASUVORK5CYII=', 'base64');
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ contentType: 'image/png', body: tile }));
+});
+
+test('loads the local dataset, renders all contours, and keeps attribution visible', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.getByRole('status').filter({ hasText: '266 áreas disponibles' })).toBeVisible();
+  await expect(page.locator('#results > li')).toHaveCount(266);
+  await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(266);
+  await expect(page.locator('[data-neighborhood-id="41001-249-las-granjas"]')).toBeInViewport();
+  await expect(page.locator('.leaflet-control-attribution')).toBeVisible();
+  await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap');
+  expect(errors).toEqual([]);
+});
+
+test('searches without accents, selects a contour, and restores it from its URL', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeEnabled();
+  await search.fill('cándido leguízamo');
+  await expect(page.locator('#result-count')).toHaveText('1 resultado');
+  await page.getByRole('button', { name: /Candido Leguizamo, Comuna 1/ }).click();
+  await expect(page.locator('#selection-name')).toHaveText('Candido Leguizamo');
+  await expect(page.locator('.neighborhood-outline[data-selected="true"]')).toHaveCount(1);
+  expect(new URL(page.url()).searchParams.get('barrio')).toContain('candido-leguizamo');
+  await page.reload();
+  await expect(page.locator('#selection-name')).toHaveText('Candido Leguizamo');
+  await expect(page.locator('.neighborhood-outline[data-selected="true"]')).toHaveCount(1);
+});
+
+test('combines commune and name filters and recovers from an empty search', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('searchbox')).toBeEnabled();
+  await page.getByLabel('Comuna', { exact: true }).selectOption('9');
+  await page.getByRole('searchbox').fill('timanco');
+  await expect(page.getByRole('heading', { name: 'No encontramos ese barrio' })).toBeVisible();
+  await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ver todas las áreas' }).click();
+  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
+  await page.getByLabel('Comuna', { exact: true }).selectOption('unassigned');
+  await expect(page.locator('#result-count')).toHaveText('3 resultados');
+  await expect(page.locator('#results .result-button')).toHaveCount(3);
+});
+
+test('supports keyboard selection, return to results, and browser history', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeEnabled();
+  await search.fill('timanco');
+  await search.press('ArrowDown');
+  await expect(page.locator('.result-button').first()).toBeFocused();
+  const name = await page.locator('.result-button strong').first().textContent();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#selection-name')).toHaveText(name!);
+  await expect(page.locator('#selection-name')).toBeFocused();
+  await page.goBack();
+  await expect(page.locator('#selection')).toBeHidden();
+  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
+});
+
+test('a contour on the map opens its matching neighborhood', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('searchbox')).toBeEnabled();
+  await page.getByRole('searchbox').fill('las granjas');
+  await page.locator('.leaflet-overlay-pane .neighborhood-outline').click();
+  await expect(page.locator('#selection-name')).toHaveText('Las Granjas');
+  await expect(page.locator('#selection-commune')).toHaveText('Comuna 2');
+});
+
+test('explains data provenance in a keyboard-dismissable dialog', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('searchbox')).toBeEnabled();
+  await page.locator('.source-trigger').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.locator('#source-count')).toHaveText('266 áreas; 3 sin comuna asignada');
+  await expect(page.locator('#source-license')).toContainText('No especificada');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.locator('.source-trigger')).toBeFocused();
+});
+
+test('provides a copyable fallback when the clipboard is unavailable', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async () => { throw new Error('Clipboard unavailable'); } },
+  }));
+  await page.goto('/');
+  await expect(page.getByRole('searchbox')).toBeEnabled();
+  await page.getByRole('searchbox').fill('santa ines');
+  await page.getByRole('searchbox').press('Enter');
+  await page.getByRole('button', { name: /Copiar enlace de Santa Ines/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Compartir este barrio' })).toBeVisible();
+  await expect(page.locator('#share-url')).toHaveValue(page.url());
+});
+
+test('handles a missing neighborhood link without a blank screen', async ({ page }) => {
+  await page.goto('/?barrio=no-existe');
+  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
+  await expect(page.locator('#toast')).toContainText('Ese barrio no está en esta versión');
+  expect(new URL(page.url()).searchParams.has('barrio')).toBe(false);
+});
+
+test('retries a failed data load', async ({ page }) => {
+  let fail = true;
+  await page.route('**/data/neiva.geojson', (route) => fail
+    ? route.fulfill({ status: 503, body: 'Unavailable' }) : route.continue());
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'No pudimos cargar los barrios' })).toBeVisible();
+  await expect(page.getByRole('searchbox')).toBeDisabled();
+  fail = false;
+  await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
+  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
+  await expect(page.getByRole('searchbox')).toBeEnabled();
+});
+
+test('keeps contours usable when tiles fail, and allows retrying the base map', async ({ page }) => {
+  let fail = true;
+  await page.route('https://tile.openstreetmap.org/**', (route) => fail
+    ? route.abort('failed') : route.fulfill({ contentType: 'image/png', body: tile }));
+  await page.goto('/');
+  await expect(page.locator('#tile-error')).toBeVisible();
+  await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(266);
+  fail = false;
+  await page.getByRole('button', { name: 'Reintentar mapa' }).click();
+  await expect(page.locator('#tile-error')).toBeHidden();
+});
+
+test('fits the viewport and keeps map, search and selection usable on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  await expect(page.getByRole('searchbox')).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const attribution = await page.locator('.leaflet-control-attribution').boundingBox();
+  const sidebar = await page.locator('.sidebar').boundingBox();
+  expect(attribution!.y + attribution!.height).toBeLessThanOrEqual(sidebar!.y + 1);
+  await page.getByRole('searchbox').fill('timanco');
+  await page.locator('.result-button').first().click();
+  await expect(page.locator('#selection-name')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Volver a resultados' })).toBeVisible();
+  await page.getByRole('button', { name: 'Volver a resultados' }).click();
+  await expect(page.locator('#results')).toBeVisible();
+});

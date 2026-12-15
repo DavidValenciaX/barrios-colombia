@@ -1,0 +1,14 @@
+# Historial de versiones
+
+## 0.1.0 — 2026-12-15
+
+Primera versión para Neiva, Huila.
+
+- Importador reproducible de la API pública de la ANSV con 266 áreas geográficas.
+- Mapa interactivo, búsqueda local, filtro por comuna y ficha del contorno seleccionado.
+- Enlaces compartibles, historial, uso por teclado y adaptación a celular.
+- Procedencia visible, área aproximada y tratamiento de datos sin comuna.
+- Manejo de fallos de carga y de disponibilidad del mapa base.
+- Pruebas de integridad de datos, búsqueda y geometrías; pruebas de navegador en escritorio y celular.
+
+Pendiente: confirmar licencia, cobertura y vigencia de la cartografía antes de una distribución pública del conjunto de datos.

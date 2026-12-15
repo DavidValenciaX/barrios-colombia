@@ -2,6 +2,20 @@
 
 Encuentra un barrio de Colombia y consulta su contorno en el mapa. La primera ciudad es **Neiva, Huila**.
 
+Repositorio privado: [davidvalenciapiyion/barrios](https://github.com/davidvalenciapiyion/barrios).
+
+## Primera versión
+
+- 266 áreas de la capa pública, con sus contornos reales y miniaturas de cada geometría.
+- Búsqueda sin distinción de tildes, mayúsculas ni orden de las palabras.
+- Filtro por comuna, incluidos los tres registros sin comuna asignada.
+- Selección desde la lista o el mapa, zoom al contorno y área aproximada en hectáreas.
+- Enlaces compartibles que restauran la selección al abrirse; historial del navegador.
+- Ficha de procedencia y fechas, estados de error y reintentos.
+- Interfaz para escritorio y celular; navegación por teclado y movimiento reducido.
+
+Escribe un nombre y selecciona un resultado, o pulsa Intro para abrir el primero. La flecha abajo mueve el foco a la lista. En escritorio, `/` lleva al buscador. Usa **Ver todo Neiva** para recuperar la vista inicial.
+
 ## Desarrollo
 
 Requisitos: Node.js 22.20 o posterior y Python 3.10 o posterior para actualizar los datos.
@@ -30,9 +44,11 @@ El importador comprueba el conteo de la API y las coordenadas, conserva la proce
 ```sh
 npm test
 npm run build
-npx playwright install chromium
+npx playwright install chromium --only-shell
 npm run test:e2e
 ```
+
+Las pruebas de navegador simulan las teselas: no envían tráfico automático a OpenStreetMap. Comprueban búsqueda, filtros, selección, enlaces, teclado, fallos de datos y de teselas, y la distribución en pantallas de hasta 320 px. Las pruebas de geometría comprueban también el hash de la copia de datos y las áreas de polígonos con huecos.
 
 ## Arquitectura
 
@@ -43,3 +59,5 @@ El mapa base usa OpenStreetMap con atribución visible. Respeta la [política de
 ## Siguiente alcance
 
 Validar vigencia, cobertura y reutilización con Planeación de Neiva; incorporar otras ciudades mediante importadores propios; identificar alias y distinguir barrios, urbanizaciones y sectores cuando las fuentes lo permitan.
+
+Más detalles en [las fuentes de datos](docs/data-sources.md) y [el historial de versiones](CHANGELOG.md).
