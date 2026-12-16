@@ -29,6 +29,11 @@ export interface DatasetMetadata {
   sha256: string;
 }
 
+/** A problem with the dataset itself: retrying the download will not fix it. */
+export class DataError extends Error {
+  override name = 'DataError';
+}
+
 const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
 
 export function normalize(value: string): string {
@@ -62,6 +67,14 @@ export function selectedUrl(currentUrl: string, id: string | null): URL {
   if (id) url.searchParams.set('barrio', id);
   else url.searchParams.delete('barrio');
   return url;
+}
+
+/** Formats the snapshot date for Colombia, or returns null when the metadata value is not a valid date. */
+export function formatRetrievedAt(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'America/Bogota' }).format(date);
 }
 
 function ringArea(ring: Position[]): number {
@@ -98,34 +111,37 @@ export function geometryBounds(geometry: Polygon | MultiPolygon): [[number, numb
 export function validateCollection(value: unknown): asserts value is NeighborhoodCollection {
   const data = value as NeighborhoodCollection | null;
   if (!data || data.type !== 'FeatureCollection' || !Array.isArray(data.features) || !data.features.length) {
-    throw new Error('El archivo de barrios está vacío o tiene un formato inválido.');
+    throw new DataError('El archivo de barrios está vacío o tiene un formato inválido.');
   }
   const ids = new Set<string>();
   for (const feature of data.features) {
     const properties = feature?.properties;
-    if (feature?.type !== 'Feature' || !properties || !properties.id || !properties.name
+    if (feature?.type !== 'Feature' || !properties
+      || typeof properties.id !== 'string' || !properties.id.trim()
+      || typeof properties.name !== 'string' || !properties.name.trim()
       || ids.has(properties.id) || !['Polygon', 'MultiPolygon'].includes(feature.geometry?.type)) {
-      throw new Error('Hay un barrio sin nombre, con identificador repetido o sin contorno.');
+      throw new DataError('Hay un barrio sin nombre, con identificador repetido o sin contorno.');
     }
     if (properties.commune !== null && (!Number.isInteger(properties.commune)
       || properties.commune < 1 || properties.commune > 10)) {
-      throw new Error('La comuna de un barrio no es válida.');
+      throw new DataError('La comuna de un barrio no es válida.');
     }
     const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
-    if (!Array.isArray(polygons) || !polygons.length) throw new Error('Hay un contorno vacío.');
+    if (!Array.isArray(polygons) || !polygons.length) throw new DataError('Hay un contorno vacío.');
     for (const polygon of polygons) {
-      if (!Array.isArray(polygon) || !polygon.length) throw new Error('Hay un contorno vacío.');
+      if (!Array.isArray(polygon) || !polygon.length) throw new DataError('Hay un contorno vacío.');
       for (const ring of polygon) {
-        if (!Array.isArray(ring) || ring.length < 4
-          || ring[0][0] !== ring.at(-1)?.[0] || ring[0][1] !== ring.at(-1)?.[1]) {
-          throw new Error('Hay un contorno abierto o incompleto.');
-        }
+        if (!Array.isArray(ring) || ring.length < 4) throw new DataError('Hay un contorno abierto o incompleto.');
+        // Positions are checked first so a malformed one is reported, not dereferenced.
         for (const position of ring) {
           if (!Array.isArray(position) || position.length < 2
             || !Number.isFinite(position[0]) || !Number.isFinite(position[1])
             || position[0] < -75.7 || position[0] > -74.9 || position[1] < 2.6 || position[1] > 3.4) {
-            throw new Error('Hay coordenadas fuera del área de Neiva.');
+            throw new DataError('Hay coordenadas fuera del área de Neiva.');
           }
+        }
+        if (ring[0][0] !== ring.at(-1)![0] || ring[0][1] !== ring.at(-1)![1]) {
+          throw new DataError('Hay un contorno abierto o incompleto.');
         }
       }
     }

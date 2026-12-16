@@ -8,7 +8,11 @@ const selectedStyle: L.PathOptions = { color: '#126b59', weight: 3, opacity: 1, 
 
 export function createNeighborhoodMap(onSelect: (id: string) => void, onTileError: (failed: boolean) => void) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const map = L.map('map', { zoomControl: false, minZoom: 10, maxZoom: 19, zoomSnap: 0.5 })
+  const animate = !reducedMotion.matches;
+  const map = L.map('map', {
+    zoomControl: false, minZoom: 10, maxZoom: 19, zoomSnap: 0.5,
+    zoomAnimation: animate, fadeAnimation: animate, markerZoomAnimation: animate,
+  })
     .setView([2.935, -75.278], 13);
   map.attributionControl.setPrefix(false);
   const tiles = L.tileLayer(import.meta.env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -18,7 +22,11 @@ export function createNeighborhoodMap(onSelect: (id: string) => void, onTileErro
     keepBuffer: 1,
     updateWhenIdle: true,
   }).addTo(map);
-  tiles.on('tileerror', () => onTileError(true));
+  // A failed tile shows the warning at once; it clears after a full view loads without failures.
+  let tileFailed = false;
+  tiles.on('loading', () => { tileFailed = false; });
+  tiles.on('tileerror', () => { tileFailed = true; onTileError(true); });
+  tiles.on('load', () => { if (!tileFailed) onTileError(false); });
   map.attributionControl.addAttribution('Contornos: <a href="https://srvansvargweb.ansv.gov.co/server/rest/services/Hosted/MapaSiniestralidadNeiva/FeatureServer/4" target="_blank" rel="noopener noreferrer">ANSV / POT Neiva</a>');
 
   const visible = L.featureGroup().addTo(map);
@@ -71,7 +79,7 @@ export function createNeighborhoodMap(onSelect: (id: string) => void, onTileErro
     if (bounds?.isValid()) {
       // The first paint or a responsive layout can change the container after Leaflet initializes.
       map.invalidateSize({ pan: true, animate: false });
-      map.fitBounds(bounds, { padding: [32, 48], maxZoom: feature ? 17 : 13.5, animate: !reducedMotion.matches, duration: 0.35 });
+      map.fitBounds(bounds, { padding: [32, 48], maxZoom: feature ? 17 : 13.5, animate, duration: 0.35 });
     }
   }
 

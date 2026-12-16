@@ -1,5 +1,5 @@
 import './style.css';
-import { areaHectares, communeLabel, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
+import { areaHectares, communeLabel, DataError, formatRetrievedAt, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
 import type { CommuneFilter, DatasetMetadata, Neighborhood } from './data.ts';
 import { hydrateIcons, icon, neighborhoodThumbnail } from './icons.ts';
 import { createNeighborhoodMap } from './map.ts';
@@ -156,10 +156,8 @@ async function fetchJson(path: string): Promise<unknown> {
 
 function showMetadata(metadata: DatasetMetadata | null) {
   el('source-count').textContent = `${features.length} áreas; ${features.filter((f) => f.properties.commune === null).length} sin comuna asignada`;
-  if (metadata?.retrievedAt) {
-    el('source-date').textContent = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'America/Bogota' })
-      .format(new Date(metadata.retrievedAt));
-  }
+  const retrievedAt = formatRetrievedAt(metadata?.retrievedAt);
+  if (retrievedAt) el('source-date').textContent = retrievedAt;
   el('source-license').textContent = metadata?.license || 'No especificada en los metadatos';
 }
 
@@ -179,7 +177,7 @@ async function loadData() {
     validateCollection(collection);
     const metadata = rawMetadata as DatasetMetadata | null;
     if (metadata && metadata.featureCount !== collection.features.length) {
-      throw new Error('Los datos y su ficha de procedencia no corresponden a la misma versión.');
+      throw new DataError('Los datos y su ficha de procedencia no corresponden a la misma versión.');
     }
     features = collection.features;
     commune.replaceChildren(new Option('Todas las comunas', 'all'));
@@ -193,10 +191,18 @@ async function loadData() {
     showMetadata(metadata);
     applyUrl();
   } catch (error) {
+    // Never leave half-loaded data usable next to the error message.
+    features = [];
+    filtered = [];
+    selected = null;
+    neighborhoodMap.setVisible([], null);
+    el('results-section').hidden = false;
+    selection.hidden = true;
+    results.replaceChildren();
     el('loading-error').hidden = false;
     el('result-count').textContent = 'Datos no disponibles';
-    el('loading-error-message').textContent = error instanceof Error && error.message.includes('versión')
-      ? `${error.message} Reintenta la carga.`
+    el('loading-error-message').textContent = error instanceof DataError
+      ? `La copia de barrios no es válida: ${error.message}`
       : 'No pudimos leer la copia de barrios de Neiva. Revisa tu conexión y vuelve a intentarlo.';
   } finally {
     loading = false;

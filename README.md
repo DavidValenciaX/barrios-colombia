@@ -43,6 +43,7 @@ El importador comprueba el conteo de la API y las coordenadas, conserva la proce
 
 ```sh
 npm test
+npm run test:data
 npm run build
 npx playwright install chromium --only-shell
 npm run test:e2e

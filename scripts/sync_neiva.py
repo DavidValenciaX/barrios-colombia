@@ -4,6 +4,7 @@ import concurrent.futures
 import hashlib
 import json
 import math
+import os
 import re
 import unicodedata
 import urllib.parse
@@ -39,14 +40,33 @@ def slug(value):
     return re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
 
 
+ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
+LOWER_WORDS = {"de", "del", "la", "las", "los", "el", "y"}
+
+
+def _display_part(part):
+    # Keeps roman numerals and abbreviations such as E/C, capitalizes each hyphenated piece.
+    if not part or part.upper() in ROMAN or "/" in part:
+        return part.upper()
+    return part[0].upper() + part[1:].lower()
+
+
 def display_name(value):
-    lower_words = {"de", "del", "la", "las", "los", "el", "y"}
-    roman = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
     words = value.strip().split()
-    return " ".join(
-        word if word in roman else word.lower() if i and word.lower() in lower_words else word.capitalize()
-        for i, word in enumerate(words)
-    )
+    result = []
+    for i, word in enumerate(words):
+        if i and word.lower() in LOWER_WORDS:
+            result.append(word.lower())
+            continue
+        # Quotes and parentheses around a word must not hide its first letter or a roman numeral.
+        prefix, core, suffix = re.match(r"^(\W*)(.*?)(\W*)$", word).groups()
+        result.append(prefix + "-".join(_display_part(part) for part in core.split("-")) + suffix)
+    return " ".join(result)
+
+
+def is_integer(value):
+    """JSON booleans are ints in Python; never accept them as identifiers or communes."""
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def clean_text(value):
@@ -85,6 +105,32 @@ def validate_and_round_geometry(geometry):
     return {"type": geometry["type"], "coordinates": result[0] if geometry["type"] == "Polygon" else result}
 
 
+def check_complete(collection, count):
+    """Rejects truncated downloads. With f=geojson ArcGIS reports the limit under "properties"."""
+    if not isinstance(collection, dict) or collection.get("type") != "FeatureCollection":
+        raise ValueError("Incomplete or invalid FeatureCollection.")
+    if collection.get("exceededTransferLimit") or (collection.get("properties") or {}).get("exceededTransferLimit"):
+        raise ValueError("Incomplete or invalid FeatureCollection.")
+    expected = count.get("count") if isinstance(count, dict) else None
+    if not is_integer(expected) or expected < 1 or len(collection.get("features") or []) != expected:
+        raise ValueError("Downloaded feature count does not match the API count.")
+
+
+def write_atomically(files):
+    """Writes every file to a temporary sibling first, then swaps them in together."""
+    temporary = []
+    try:
+        for path, text in files:
+            tmp = path.with_suffix(path.suffix + ".tmp")
+            tmp.write_text(text, encoding="utf-8", newline="\n")
+            temporary.append((tmp, path))
+        for tmp, path in temporary:
+            os.replace(tmp, path)
+    finally:
+        for tmp, _ in temporary:
+            tmp.unlink(missing_ok=True)
+
+
 def iso_timestamp(milliseconds):
     return datetime.fromtimestamp(milliseconds / 1000, timezone.utc).isoformat() if milliseconds else None
 
@@ -99,10 +145,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         collection, count, layer, item = list(pool.map(fetch_json, urls))
 
-    if collection.get("type") != "FeatureCollection" or collection.get("exceededTransferLimit"):
-        raise ValueError("Incomplete or invalid FeatureCollection.")
-    if len(collection.get("features", [])) != count.get("count") or count["count"] < 1:
-        raise ValueError("Downloaded feature count does not match the API count.")
+    check_complete(collection, count)
 
     features = []
     for feature in collection["features"]:
@@ -111,7 +154,7 @@ def main():
         if not original_name:
             raise ValueError("A source record has no name.")
         source_id = source.get("fid", feature.get("id"))
-        if not isinstance(source_id, int):
+        if not is_integer(source_id):
             raise ValueError("A source record has no stable numeric identifier.")
         # Similar names can belong to distinct source polygons. Preserve both.
         identifier = f"41001-{source_id}-{slug(original_name)}"
@@ -126,7 +169,7 @@ def main():
                 "municipalityCode": "41001",
                 "city": "Neiva",
                 "department": "Huila",
-                "commune": commune if isinstance(commune, int) and 1 <= commune <= 10 else None,
+                "commune": commune if is_integer(commune) and 1 <= commune <= 10 else None,
                 "source": clean_text(source.get("fuente")),
                 "approvalReference": clean_text(source.get("aprobado")),
                 "sourceId": source_id,
@@ -162,8 +205,10 @@ def main():
     output = ROOT / "public" / "data"
     output.mkdir(parents=True, exist_ok=True)
     # Everything is validated before either published file is replaced.
-    (output / "neiva.geojson").write_text(serialized, encoding="utf-8", newline="\n")
-    (output / "neiva.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_atomically([
+        (output / "neiva.geojson", serialized),
+        (output / "neiva.meta.json", json.dumps(meta, ensure_ascii=False, indent=2) + "\n"),
+    ])
     print(f"Imported {len(features)} named areas. SHA-256: {digest}")
     print(f"Records without an assigned commune: {meta['unassignedCommuneCount']}")
 

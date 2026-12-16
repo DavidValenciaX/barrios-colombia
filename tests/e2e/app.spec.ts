@@ -146,3 +146,119 @@ test('fits the viewport and keeps map, search and selection usable on a small ph
   await page.getByRole('button', { name: 'Volver a resultados' }).click();
   await expect(page.locator('#results')).toBeVisible();
 });
+
+test('reports corrupt data as a data problem, not a connection problem', async ({ page }) => {
+  await page.route('**/data/neiva.geojson', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { id: 'x', name: 7 }, geometry: null }] }),
+  }));
+  await page.goto('/');
+  await expect(page.locator('#loading-error-message')).toContainText('La copia de barrios no es válida');
+  await expect(page.locator('#loading-error-message')).not.toContainText('conexión');
+  await expect(page.getByRole('searchbox')).toBeDisabled();
+});
+
+test('rejects data whose provenance file belongs to another version', async ({ page }) => {
+  await page.route('**/data/neiva.meta.json', async (route) => {
+    const response = await route.fetch();
+    route.fulfill({ response, json: { ...await response.json(), featureCount: 1 } });
+  });
+  await page.goto('/');
+  await expect(page.locator('#loading-error-message')).toContainText('no corresponden a la misma versión');
+  await expect(page.getByRole('searchbox')).toBeDisabled();
+  await expect(page.locator('#results > li')).toHaveCount(0);
+  await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(0);
+});
+
+test('still loads when the provenance date is malformed or the metadata is missing', async ({ page }) => {
+  await page.route('**/data/neiva.meta.json', async (route) => {
+    const response = await route.fetch();
+    route.fulfill({ response, json: { ...await response.json(), retrievedAt: 'no es una fecha' } });
+  });
+  await page.goto('/');
+  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
+  await expect(page.locator('#loading-error')).toBeHidden();
+  await page.locator('.source-trigger').click();
+  await expect(page.locator('#source-date')).toHaveText('Sin fecha disponible');
+  await page.keyboard.press('Escape');
+
+  await page.unroute('**/data/neiva.meta.json');
+  await page.route('**/data/neiva.meta.json', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.reload();
+  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
+});
+
+test('Escape clears the search first and then closes the selection', async ({ page }) => {
+  await page.goto('/?barrio=41001-249-las-granjas');
+  const search = page.getByRole('searchbox');
+  await expect(page.locator('#selection-name')).toHaveText('Las Granjas');
+  await expect(page).toHaveTitle('Las Granjas | Barrios de Neiva');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#selection')).toBeHidden();
+  await expect(search).toBeFocused();
+  expect(new URL(page.url()).searchParams.has('barrio')).toBe(false);
+  await search.fill('timanco');
+  await page.keyboard.press('Escape');
+  await expect(search).toHaveValue('');
+  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
+});
+
+test('the slash shortcut focuses the search unless the user is typing in a field', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('searchbox')).toBeEnabled();
+  await page.locator('#map').focus();
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await page.keyboard.type('a/b');
+  await expect(page.getByRole('searchbox')).toHaveValue('a/b');
+});
+
+test('arrow, Home and End keys move through results and wrap around', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeEnabled();
+  await search.fill('timanco');
+  const buttons = page.locator('.result-button');
+  const count = await buttons.count();
+  expect(count).toBeGreaterThan(2);
+  await search.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await expect(buttons.nth(count - 1)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(buttons.first()).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(buttons.nth(count - 1)).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(buttons.first()).toBeFocused();
+});
+
+test('browser forward restores a selection and Ver todo Neiva resets filters', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('searchbox')).toBeEnabled();
+  await page.getByRole('searchbox').fill('santa ines');
+  await page.getByRole('searchbox').press('Enter');
+  await expect(page.locator('#selection-name')).toHaveText('Santa Ines');
+  await page.goBack();
+  await expect(page.locator('#selection')).toBeHidden();
+  await page.goForward();
+  await expect(page.locator('#selection-name')).toHaveText('Santa Ines');
+  await expect(page.locator('.neighborhood-outline[data-selected="true"]')).toHaveCount(1);
+
+  await page.getByLabel('Comuna', { exact: true }).selectOption('unassigned');
+  await expect(page.locator('#selection')).toBeHidden();
+  await page.getByRole('button', { name: 'Ver todo Neiva' }).click();
+  await expect(page.getByLabel('Comuna', { exact: true })).toHaveValue('all');
+  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
+});
+
+test('the tile warning clears by itself once the base map loads again', async ({ page }) => {
+  let fail = true;
+  await page.route('https://tile.openstreetmap.org/**', (route) => fail
+    ? route.abort('failed') : route.fulfill({ contentType: 'image/png', body: tile }));
+  await page.goto('/');
+  await expect(page.locator('#tile-error')).toBeVisible();
+  fail = false;
+  await page.getByRole('button', { name: 'Acercar mapa' }).click();
+  await expect(page.locator('#tile-error')).toBeHidden();
+});

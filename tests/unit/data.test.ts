@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { Polygon } from 'geojson';
-import { areaHectares, communeLabel, geometryBounds, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
+import { areaHectares, communeLabel, formatRetrievedAt, geometryBounds, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
 import type { Neighborhood, NeighborhoodCollection } from '../../src/data.ts';
 
 const text = readFileSync(new URL('../../public/data/neiva.geojson', import.meta.url), 'utf8');
@@ -87,4 +87,84 @@ test('corrupt data never becomes an invented boundary', () => {
   assert.throws(() => validateCollection({ type: 'FeatureCollection', features: [invalid] }), /coordenadas/);
   invalid.geometry = { type: 'Polygon', coordinates: [[[-75.3, 2.9], [-75.2, 2.9], [-75.2, 3], [-75.29, 2.9]]] };
   assert.throws(() => validateCollection({ type: 'FeatureCollection', features: [invalid] }), /abierto/);
+});
+
+const feature = (properties: Partial<Neighborhood['properties']>, geometry: unknown = square) => ({
+  type: 'Feature',
+  properties: { ...collection.features[0].properties, ...properties },
+  geometry,
+});
+const neivaSquare: Polygon = { type: 'Polygon', coordinates: [[[-75.3, 2.9], [-75.29, 2.9], [-75.29, 2.91], [-75.3, 2.91], [-75.3, 2.9]]] };
+const validate = (...features: unknown[]) => () => validateCollection({ type: 'FeatureCollection', features });
+
+test('validation rejects names and identifiers that would break search at runtime', () => {
+  assert.doesNotThrow(validate(feature({ id: 'a', name: 'Altico' }, neivaSquare)));
+  assert.throws(validate(feature({ id: 'a', name: 42 as unknown as string }, neivaSquare)), /sin nombre/);
+  assert.throws(validate(feature({ id: 7 as unknown as string, name: 'Altico' }, neivaSquare)), /sin nombre/);
+  assert.throws(validate(feature({ id: 'a', name: '   ' }, neivaSquare)), /sin nombre/);
+  assert.throws(validate({ type: 'Feature', properties: null, geometry: neivaSquare }), /sin nombre/);
+  assert.throws(validate(feature({ id: 'a', name: 'Altico' }, null)), /sin contorno/);
+  assert.throws(validate(feature({ id: 'a', name: 'Altico' }, { type: 'Point', coordinates: [-75.3, 2.9] })), /sin contorno/);
+  assert.throws(() => validateCollection(null), /formato/);
+  assert.throws(() => validateCollection({ type: 'Feature' }), /formato/);
+});
+
+test('validation accepts communes 1–10 or null and nothing else', () => {
+  for (const commune of [1, 10, null]) assert.doesNotThrow(validate(feature({ id: 'a', commune }, neivaSquare)));
+  for (const commune of [0, 11, 2.5, '3', undefined]) {
+    assert.throws(validate(feature({ id: 'a', commune: commune as number }, neivaSquare)), /comuna/, String(commune));
+  }
+});
+
+test('validation reports malformed rings and positions with a descriptive error', () => {
+  const ring = neivaSquare.coordinates[0];
+  const withRing = (r: unknown) => feature({ id: 'a' }, { type: 'Polygon', coordinates: [r] });
+  assert.throws(validate(withRing([null, ...ring.slice(1)])), /coordenadas/);
+  assert.throws(validate(withRing([...ring.slice(0, -1), [-75.3, Number.NaN]])), /coordenadas/);
+  assert.throws(validate(withRing([...ring.slice(0, -1), [-75.3]])), /coordenadas/);
+  assert.throws(validate(withRing(ring.slice(0, 3))), /abierto/);
+  assert.throws(validate(feature({ id: 'a' }, { type: 'Polygon', coordinates: [] })), /vacío/);
+  assert.throws(validate(feature({ id: 'a' }, { type: 'MultiPolygon', coordinates: [] })), /vacío/);
+  assert.throws(validate(feature({ id: 'a' }, { type: 'MultiPolygon', coordinates: [[]] })), /vacío/);
+  assert.doesNotThrow(validate(feature({ id: 'a' }, { type: 'MultiPolygon', coordinates: [neivaSquare.coordinates] })));
+});
+
+test('the snapshot date is shown in Colombian time and an invalid one is ignored', () => {
+  // 02:00 UTC is still the previous evening in Bogotá (UTC−5).
+  assert.equal(formatRetrievedAt('2026-12-15T02:00:00Z'), '14 de diciembre de 2026');
+  assert.equal(formatRetrievedAt(metadata.retrievedAt), '15 de diciembre de 2026');
+  for (const value of ['no es fecha', '', null, undefined, 1765000000000]) assert.equal(formatRetrievedAt(value), null);
+});
+
+test('an empty or punctuation-only query lists every area alphabetically without mutating the input', () => {
+  const copy = [...collection.features];
+  const all = searchNeighborhoods(copy, '');
+  assert.equal(all.length, collection.features.length);
+  assert.deepEqual(copy, collection.features);
+  const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+  for (let i = 1; i < all.length; i++) assert.ok(collator.compare(all[i - 1].properties.name, all[i].properties.name) <= 0);
+  assert.equal(searchNeighborhoods(copy, ' ¡¿?! ').length, collection.features.length);
+  assert.equal(searchNeighborhoods(copy, 'zzzz no existe').length, 0);
+});
+
+test('numeric commune filters partition the snapshot exactly', () => {
+  let total = searchNeighborhoods(collection.features, '', 'unassigned').length;
+  for (let commune = 1; commune <= 10; commune++) {
+    const matches = searchNeighborhoods(collection.features, '', commune);
+    assert.ok(matches.every((f) => f.properties.commune === commune));
+    total += matches.length;
+  }
+  assert.equal(total, collection.features.length);
+});
+
+test('identical names are ordered by identifier so the first result is stable', () => {
+  const make = (name: string, id: string) => ({ ...collection.features[0], properties: { ...collection.features[0].properties, id, name } }) as Neighborhood;
+  assert.deepEqual(searchNeighborhoods([make('Centro', 'b'), make('Centro', 'a')], 'centro').map((f) => f.properties.id), ['a', 'b']);
+});
+
+test('area does not depend on ring orientation and bounds cover every multipolygon part', () => {
+  const reversed: Polygon = { type: 'Polygon', coordinates: [[...square.coordinates[0]].reverse()] };
+  assert.ok(Math.abs(areaHectares(reversed) - areaHectares(square)) < 1e-9);
+  const far: Polygon = { type: 'Polygon', coordinates: [[[-75.1, 3.1], [-75.0, 3.1], [-75.0, 3.2], [-75.1, 3.1]]] };
+  assert.deepEqual(geometryBounds({ type: 'MultiPolygon', coordinates: [neivaSquare.coordinates, far.coordinates] }), [[2.9, -75.3], [3.2, -75.0]]);
 });
