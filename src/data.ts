@@ -69,6 +69,21 @@ export function selectedUrl(currentUrl: string, id: string | null): URL {
   return url;
 }
 
+/** The search and commune a browser history entry restores. The URL only carries the selected area. */
+export interface FilterState {
+  query: string;
+  commune: string;
+}
+
+/** Reads filters saved in history.state; anything missing or unknown falls back to no filter. */
+export function readFilterState(state: unknown, communes: readonly string[]): FilterState {
+  const saved = (state && typeof state === 'object' ? state : {}) as Record<string, unknown>;
+  return {
+    query: typeof saved.query === 'string' ? saved.query : '',
+    commune: typeof saved.commune === 'string' && communes.includes(saved.commune) ? saved.commune : 'all',
+  };
+}
+
 /** Formats the snapshot date for Colombia, or returns null when the metadata value is not a valid date. */
 export function formatRetrievedAt(value: unknown): string | null {
   if (typeof value !== 'string') return null;

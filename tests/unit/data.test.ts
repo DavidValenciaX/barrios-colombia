@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import type { Polygon } from 'geojson';
-import { areaHectares, communeLabel, formatRetrievedAt, geometryBounds, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
+import { areaHectares, communeLabel, formatRetrievedAt, geometryBounds, readFilterState, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
 import type { Neighborhood, NeighborhoodCollection } from '../../src/data.ts';
 
 const text = readFileSync(new URL('../../public/data/neiva.geojson', import.meta.url), 'utf8');
@@ -167,4 +167,15 @@ test('area does not depend on ring orientation and bounds cover every multipolyg
   assert.ok(Math.abs(areaHectares(reversed) - areaHectares(square)) < 1e-9);
   const far: Polygon = { type: 'Polygon', coordinates: [[[-75.1, 3.1], [-75.0, 3.1], [-75.0, 3.2], [-75.1, 3.1]]] };
   assert.deepEqual(geometryBounds({ type: 'MultiPolygon', coordinates: [neivaSquare.coordinates, far.coordinates] }), [[2.9, -75.3], [3.2, -75.0]]);
+});
+
+test('filters saved in browser history are restored only when they are still valid', () => {
+  const communes = ['all', '1', '6', 'unassigned'];
+  assert.deepEqual(readFilterState({ query: 'timanco', commune: '6' }, communes), { query: 'timanco', commune: '6' });
+  assert.deepEqual(readFilterState({ query: '', commune: 'unassigned' }, communes), { query: '', commune: 'unassigned' });
+  // A commune removed in a newer dataset, wrong types, or entries without state fall back to no filter.
+  assert.deepEqual(readFilterState({ query: 7, commune: '9' }, communes), { query: '', commune: 'all' });
+  for (const state of [null, undefined, {}, 'timanco', []]) {
+    assert.deepEqual(readFilterState(state, communes), { query: '', commune: 'all' });
+  }
 });

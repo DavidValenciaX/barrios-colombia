@@ -1,6 +1,6 @@
 import './style.css';
-import { areaHectares, communeLabel, DataError, formatRetrievedAt, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
-import type { CommuneFilter, DatasetMetadata, Neighborhood } from './data.ts';
+import { areaHectares, communeLabel, DataError, formatRetrievedAt, readFilterState, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
+import type { CommuneFilter, DatasetMetadata, FilterState, Neighborhood } from './data.ts';
 import { hydrateIcons, icon, neighborhoodThumbnail } from './icons.ts';
 import { createNeighborhoodMap } from './map.ts';
 
@@ -25,6 +25,7 @@ let features: Neighborhood[] = [];
 let filtered: Neighborhood[] = [];
 let selected: Neighborhood | null = null;
 let toastTimer: ReturnType<typeof setTimeout>;
+let saveFiltersTimer: ReturnType<typeof setTimeout> | undefined;
 let loading = false;
 
 const neighborhoodMap = createNeighborhoodMap(
@@ -40,10 +41,33 @@ function notify(message: string) {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 3400);
 }
 
+function filterState(): FilterState {
+  return { query: search.value, commune: commune.value };
+}
+
+/** Stores the current filters in the current history entry so Back and Forward can restore them. */
+function saveFilters() {
+  clearTimeout(saveFiltersTimer);
+  saveFiltersTimer = undefined;
+  window.history.replaceState(filterState(), '', window.location.href);
+}
+
+// Typing is saved after a pause: some browsers throttle replaceState when it runs on every key.
+function scheduleSaveFilters() {
+  clearTimeout(saveFiltersTimer);
+  saveFiltersTimer = setTimeout(saveFilters, 400);
+}
+
+/**
+ * Points the URL at a selection. A new entry carries the current filters; the entry left behind
+ * keeps the filters it already stored, so going back returns to it exactly as it was.
+ */
 function updateUrl(id: string | null, replace = false) {
   const url = selectedUrl(window.location.href, id);
-  if (url.href === window.location.href) return;
-  window.history[replace ? 'replaceState' : 'pushState']({}, '', url);
+  clearTimeout(saveFiltersTimer);
+  saveFiltersTimer = undefined;
+  if (replace || url.href === window.location.href) window.history.replaceState(filterState(), '', url);
+  else window.history.pushState(filterState(), '', url);
 }
 
 function renderResults() {
@@ -103,20 +127,26 @@ function render() {
 function selectNeighborhood(id: string, options: { focus?: boolean; history?: boolean } = {}) {
   const feature = features.find(({ properties }) => properties.id === id);
   if (!feature) return;
+  if (options.history !== false) {
+    // The filters did not change with this selection: record them on the entry being left.
+    saveFilters();
+    updateUrl(id);
+  }
   selected = feature;
-  if (options.history !== false) updateUrl(id);
   render();
   neighborhoodMap.fit(feature);
   if (options.focus !== false) el('selection-name').focus({ preventScroll: true });
 }
 
-function clearSelection(replaceHistory = false) {
+function clearSelection() {
   selected = null;
-  updateUrl(null, replaceHistory);
+  updateUrl(null);
 }
 
 function filtersChanged() {
-  clearSelection(true);
+  // Leaving a selection by typing adds an entry, so Back still returns to that neighborhood.
+  if (selected) clearSelection();
+  else scheduleSaveFilters();
   render();
 }
 
@@ -130,8 +160,11 @@ function resetFilters() {
 
 function applyUrl() {
   const id = new URL(window.location.href).searchParams.get('barrio');
-  search.value = '';
-  commune.value = 'all';
+  clearTimeout(saveFiltersTimer);
+  saveFiltersTimer = undefined;
+  const saved = readFilterState(window.history.state, [...commune.options].map((option) => option.value));
+  search.value = saved.query;
+  commune.value = saved.commune;
   selected = null;
   if (id && features.some(({ properties }) => properties.id === id)) {
     selectNeighborhood(id, { history: false, focus: false });

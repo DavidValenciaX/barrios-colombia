@@ -62,7 +62,8 @@ test('supports keyboard selection, return to results, and browser history', asyn
   await expect(page.locator('#selection-name')).toBeFocused();
   await page.goBack();
   await expect(page.locator('#selection')).toBeHidden();
-  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
+  await expect(search).toHaveValue('timanco');
+  await expect(page.locator('.result-button strong').first()).toHaveText(name!);
 });
 
 test('a contour on the map opens its matching neighborhood', async ({ page }) => {
@@ -261,4 +262,66 @@ test('the tile warning clears by itself once the base map loads again', async ({
   fail = false;
   await page.getByRole('button', { name: 'Acercar mapa' }).click();
   await expect(page.locator('#tile-error')).toBeHidden();
+});
+
+test('Back returns to the search and commune that led to a selection, Forward reopens it', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  const communeSelect = page.getByLabel('Comuna', { exact: true });
+  await expect(search).toBeEnabled();
+  await communeSelect.selectOption('6');
+  await search.fill('timanco');
+  const count = await page.locator('#result-count').textContent();
+  await page.locator('.result-button').nth(1).click();
+  const name = await page.locator('#selection-name').textContent();
+  await page.goBack();
+  await expect(page.locator('#selection')).toBeHidden();
+  await expect(search).toHaveValue('timanco');
+  await expect(communeSelect).toHaveValue('6');
+  await expect(page.locator('#result-count')).toHaveText(count!);
+  await page.goForward();
+  await expect(page.locator('#selection-name')).toHaveText(name!);
+  await expect(search).toHaveValue('timanco');
+  await expect(communeSelect).toHaveValue('6');
+});
+
+test('typing after a selection keeps that neighborhood one step back in history', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeEnabled();
+  await search.fill('las granjas');
+  await search.press('Enter');
+  await expect(page.locator('#selection-name')).toHaveText('Las Granjas');
+  await search.fill('santa');
+  await expect(page.locator('#selection')).toBeHidden();
+  expect(new URL(page.url()).searchParams.has('barrio')).toBe(false);
+  await page.goBack();
+  await expect(page.locator('#selection-name')).toHaveText('Las Granjas');
+  await expect(search).toHaveValue('las granjas');
+  await page.goForward();
+  await expect(page.locator('#selection')).toBeHidden();
+  await expect(search).toHaveValue('santa');
+  await page.goBack();
+  await page.goBack();
+  await expect(search).toHaveValue('las granjas');
+  await expect(page.locator('#selection')).toBeHidden();
+});
+
+test('a reload keeps the filters and ignores stale history state', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeEnabled();
+  await page.getByLabel('Comuna', { exact: true }).selectOption('unassigned');
+  await search.fill('a');
+  // Typing is stored in history after a short pause.
+  await expect.poll(() => page.evaluate(() => window.history.state?.query)).toBe('a');
+  await page.reload();
+  await expect(search).toHaveValue('a');
+  await expect(page.getByLabel('Comuna', { exact: true })).toHaveValue('unassigned');
+
+  await page.evaluate(() => window.history.replaceState({ query: 42, commune: 'comuna-que-no-existe' }, '', window.location.href));
+  await page.reload();
+  await expect(search).toHaveValue('');
+  await expect(page.getByLabel('Comuna', { exact: true })).toHaveValue('all');
+  await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
 });
