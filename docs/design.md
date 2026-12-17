@@ -21,7 +21,7 @@ Todo el contenido se alinea a la izquierda. En escritorio la lista está al lado
 ```text
 Escritorio
 +---------------------------------------------------+
-| Barrios             Neiva, Huila       Acerca de    |
+| barrios-colombia    Neiva, Huila       Acerca de    |
 +-------------------+-------------------------------+
 | Buscar barrio     |                               |
 | Filtrar comuna    |          Mapa de Neiva         |
@@ -31,15 +31,15 @@ Escritorio
 +-------------------+-------------------------------+
 
 Móvil
-+--------------------+
-| Barrios    Fuentes  |
-+--------------------+
-|       Mapa         |
-|                    |
-+--------------------+
-| Buscar + comuna    |
-| Lista / selección  |
-+--------------------+
++---------------------------+
+| barrios-colombia  Fuentes  |
++---------------------------+
+|           Mapa            |
+|                           |
++---------------------------+
+| Buscar + comuna           |
+| Lista / selección         |
++---------------------------+
 ```
 
 ## Revisión antes de construir

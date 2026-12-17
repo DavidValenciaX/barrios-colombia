@@ -26,7 +26,7 @@ ITEM = (
 
 def fetch_json(url):
     request = urllib.request.Request(
-        url, headers={"User-Agent": "Barrios-Neiva/0.1 (public cartography research)"}
+        url, headers={"User-Agent": "barrios-colombia/0.1 (+https://barrios-colombia.pages.dev/; public cartography research)"}
     )
     with urllib.request.urlopen(request, timeout=60) as response:
         data = json.load(response)

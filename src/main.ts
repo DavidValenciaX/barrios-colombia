@@ -112,7 +112,7 @@ function render() {
   el('map-tip').hidden = Boolean(selected) || activeFilter;
   renderResults();
   neighborhoodMap.setVisible(filtered, selected?.properties.id || null);
-  document.title = selected ? `${selected.properties.name} | Barrios de Neiva` : 'Barrios — Encuentra tu lugar en Neiva';
+  document.title = selected ? `${selected.properties.name} | barrios-colombia` : 'barrios-colombia — Encuentra tu lugar en Neiva';
   if (selected) {
     const properties = selected.properties;
     el('selection-name').textContent = properties.name;

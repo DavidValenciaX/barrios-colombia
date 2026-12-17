@@ -193,7 +193,7 @@ test('Escape clears the search first and then closes the selection', async ({ pa
   await page.goto('/?barrio=41001-249-las-granjas');
   const search = page.getByRole('searchbox');
   await expect(page.locator('#selection-name')).toHaveText('Las Granjas');
-  await expect(page).toHaveTitle('Las Granjas | Barrios de Neiva');
+  await expect(page).toHaveTitle('Las Granjas | barrios-colombia');
   await page.keyboard.press('Escape');
   await expect(page.locator('#selection')).toBeHidden();
   await expect(search).toBeFocused();
