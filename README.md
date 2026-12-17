@@ -4,7 +4,7 @@ Encuentra un barrio de Colombia y consulta su contorno en el mapa. La primera ci
 
 Sitio publicado: [barrios-colombia.pages.dev](https://barrios-colombia.pages.dev/).
 
-Repositorio público: [DavidValenciaX/barrios](https://github.com/DavidValenciaX/barrios).
+Repositorio público: [DavidValenciaX/barrios-colombia](https://github.com/DavidValenciaX/barrios-colombia).
 
 ## Primera versión
 
