@@ -325,3 +325,14 @@ test('a reload keeps the filters and ignores stale history state', async ({ page
   await expect(page.getByLabel('Comuna', { exact: true })).toHaveValue('all');
   await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
 });
+
+test('a selection links to its static page, which links back to the same contour on the map', async ({ page }) => {
+  await page.goto('/?barrio=41001-174-el-penon');
+  const pageLink = page.getByRole('link', { name: 'Ver la ficha de El Peñon' });
+  await expect(pageLink).toHaveAttribute('href', '/neiva/el-penon/');
+  await pageLink.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('El Peñon');
+  await expect(page.locator('svg.outline path')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Ver El Peñon en el mapa interactivo' }).click();
+  await expect(page.locator('#selection-name')).toHaveText('El Peñon');
+});

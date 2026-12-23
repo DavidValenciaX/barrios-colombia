@@ -62,6 +62,32 @@ export function communeLabel(commune: number | null): string {
   return commune === null ? 'Comuna sin asignar' : `Comuna ${commune}`;
 }
 
+/** A URL path segment for a name: lower case, without accents, words joined by hyphens. */
+export function slugify(value: string): string {
+  return normalize(value).replace(/ /g, '-');
+}
+
+/**
+ * The slug of each area's static page, keyed by id. Names that would share a slug keep it
+ * with their source id appended, so every page keeps the same address between builds.
+ */
+export function neighborhoodSlugs(features: readonly Neighborhood[]): Map<string, string> {
+  const counts = new Map<string, number>();
+  for (const { properties } of features) {
+    const slug = slugify(properties.name);
+    counts.set(slug, (counts.get(slug) ?? 0) + 1);
+  }
+  return new Map(features.map(({ properties }) => {
+    const slug = slugify(properties.name) || String(properties.sourceId);
+    return [properties.id, counts.get(slug)! > 1 ? `${slug}-${properties.sourceId}` : slug];
+  }));
+}
+
+/** The path of an area's static page, relative to the site root. */
+export function neighborhoodPath(slug: string): string {
+  return `neiva/${slug}/`;
+}
+
 export function selectedUrl(currentUrl: string, id: string | null): URL {
   const url = new URL(currentUrl);
   if (id) url.searchParams.set('barrio', id);

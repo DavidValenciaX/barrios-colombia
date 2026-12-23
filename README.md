@@ -53,6 +53,16 @@ npm run test:e2e
 
 Las pruebas de navegador simulan las teselas: no envían tráfico automático a OpenStreetMap. Comprueban búsqueda, filtros, selección, enlaces, teclado, fallos de datos y de teselas, y la distribución en pantallas de hasta 320 px. Las pruebas de geometría comprueban también el hash de la copia de datos y las áreas de polígonos con huecos.
 
+## Páginas para buscadores
+
+El mapa es una aplicación de una sola página. Para que los buscadores puedan indexar cada barrio, `npm run build` genera además páginas HTML estáticas a partir de la copia de datos ([scripts/seo-pages.ts](scripts/seo-pages.ts)):
+
+- `/neiva/`: todos los barrios agrupados por comuna.
+- `/neiva/<barrio>/`: una ficha por área con título, descripción, contorno, datos estructurados (schema.org) y enlace al mapa.
+- `/sitemap.xml` con todas esas direcciones, `/404.html` y [public/robots.txt](public/robots.txt).
+
+En desarrollo, `npm run dev` también sirve esas páginas. El dominio está en `SITE_URL`, dentro de `scripts/seo-pages.ts`, y en `public/robots.txt`. Si cambia, hay que actualizarlo en ambos archivos y en las etiquetas de `index.html`.
+
 ## Arquitectura
 
 Vite, TypeScript y Leaflet, sin backend para esta primera versión. La búsqueda se resuelve localmente sobre el conjunto de Neiva. No se requieren claves de mapas. El proveedor del mapa base se configura con las variables de `.env.example`.

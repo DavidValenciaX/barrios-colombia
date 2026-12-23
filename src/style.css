@@ -76,6 +76,9 @@ h1 { margin: 0 0 7px; font-size: 25px; line-height: 1.2; letter-spacing: -.7px; 
 .sidebar-footer { margin-top: auto; display: flex; align-items: center; gap: 7px; padding: 16px 24px; border-top: 1px solid var(--line); font-size: 10px; color: var(--muted); flex-shrink: 0; background: #fafcfd; }
 .footer-mark { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
 .version { margin-left: auto; color: #7b91a0; }
+.footer-link { color: var(--muted); text-underline-offset: 2px; }
+.footer-link:hover { color: var(--blue); }
+#selection-page { display: flex; margin-top: 4px; }
 .selection { flex: 1; min-height: 0; overflow-y: auto; padding: 19px 24px 24px; }
 .back-button { display: flex; gap: 7px; align-items: center; border: 0; background: none; padding: 4px 0; font-size: 12px; margin-bottom: 26px; color: var(--muted); }
 .back-button:hover { color: var(--blue); }

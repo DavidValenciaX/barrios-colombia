@@ -1,5 +1,5 @@
 import './style.css';
-import { areaHectares, communeLabel, DataError, formatRetrievedAt, readFilterState, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
+import { areaHectares, communeLabel, DataError, formatRetrievedAt, neighborhoodPath, neighborhoodSlugs, readFilterState, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
 import type { CommuneFilter, DatasetMetadata, FilterState, Neighborhood } from './data.ts';
 import { hydrateIcons, icon, neighborhoodThumbnail } from './icons.ts';
 import { createNeighborhoodMap } from './map.ts';
@@ -22,6 +22,7 @@ const shareDialog = el<HTMLDialogElement>('share-dialog');
 const numberFormat = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 
 let features: Neighborhood[] = [];
+let slugs = new Map<string, string>();
 let filtered: Neighborhood[] = [];
 let selected: Neighborhood | null = null;
 let toastTimer: ReturnType<typeof setTimeout>;
@@ -121,6 +122,9 @@ function render() {
     el('selection-source').textContent = properties.source || 'Sin especificar';
     el('selection-quality').hidden = properties.commune !== null;
     el<HTMLButtonElement>('share').setAttribute('aria-label', `Copiar enlace de ${properties.name}`);
+    const pageLink = el<HTMLAnchorElement>('selection-page');
+    pageLink.href = `${import.meta.env.BASE_URL}${neighborhoodPath(slugs.get(properties.id)!)}`;
+    pageLink.setAttribute('aria-label', `Ver la ficha de ${properties.name}`);
   }
 }
 
@@ -213,6 +217,7 @@ async function loadData() {
       throw new DataError('Los datos y su ficha de procedencia no corresponden a la misma versión.');
     }
     features = collection.features;
+    slugs = neighborhoodSlugs(features);
     commune.replaceChildren(new Option('Todas las comunas', 'all'));
     for (let i = 1; i <= 10; i++) {
       const count = features.filter(({ properties }) => properties.commune === i).length;

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://barrios-colombia.pages.dev/sitemap.xml
