@@ -61,6 +61,8 @@ El mapa es una aplicación de una sola página. Para que los buscadores puedan i
 - `/neiva/<barrio>/`: una ficha por área con título, descripción, contorno, datos estructurados (schema.org) y enlace al mapa.
 - `/sitemap.xml` con todas esas direcciones, `/404.html` y [public/robots.txt](public/robots.txt).
 
+Todas las páginas comparten la imagen de previsualización para redes sociales [public/og-image.png](public/og-image.png) (1200 × 630), dibujada con los contornos reales. Se regenera con `npm run og:image` (necesita el Chromium de Playwright) cuando cambien los datos o las ciudades disponibles.
+
 En desarrollo, `npm run dev` también sirve esas páginas. El dominio está en `SITE_URL`, dentro de `scripts/seo-pages.ts`, y en `public/robots.txt`. Si cambia, hay que actualizarlo en ambos archivos y en las etiquetas de `index.html`.
 
 ## Arquitectura

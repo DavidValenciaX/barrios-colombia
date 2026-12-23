@@ -11,7 +11,8 @@
     "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
     "test:e2e": "playwright test",
     "test:data": "python -m unittest discover -s tests/python",
-    "data:sync": "python scripts/sync_neiva.py"
+    "data:sync": "python scripts/sync_neiva.py",
+    "og:image": "node --experimental-strip-types scripts/og-image.ts"
   },
   "dependencies": { "leaflet": "1.9.4" },
   "devDependencies": {
