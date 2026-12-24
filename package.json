@@ -19,6 +19,11 @@
     "data:sync:cali": "python scripts/sync_cali.py",
     "data:sync:medellin": "python scripts/sync_medellin.py",
     "data:sync:barranquilla": "python scripts/sync_barranquilla.py",
+    "data:sync:cartagena": "python scripts/sync_cartagena.py",
+    "data:sync:bucaramanga": "python scripts/sync_bucaramanga.py",
+    "data:sync:pereira": "python scripts/sync_pereira.py",
+    "data:sync:ibague": "python scripts/sync_ibague.py",
+    "data:sync:manizales": "python scripts/sync_manizales.py",
     "og:image": "node --experimental-strip-types scripts/og-image.ts"
   },
   "dependencies": { "leaflet": "1.9.4" },

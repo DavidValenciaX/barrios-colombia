@@ -4,7 +4,7 @@ Guía para agentes de código. El uso del producto y los datos están en [README
 
 ## Qué es
 
-Buscador de barrios sobre un mapa, con Neiva, Bogotá, Cali, Medellín y Barranquilla. Es un sitio estático (Vite, TypeScript y Leaflet, sin framework ni backend) publicado en Cloudflare Pages.
+Buscador de barrios sobre un mapa, con Neiva, Bogotá, Cali, Medellín, Barranquilla, Cartagena, Bucaramanga, Pereira, Ibagué y Manizales. Es un sitio estático (Vite, TypeScript y Leaflet, sin framework ni backend) publicado en Cloudflare Pages.
 
 ## Comandos
 
@@ -26,7 +26,7 @@ Antes de dar un cambio por terminado: `npm run test:coverage`, `npm run build` y
 ```text
 API de la ANSV → scripts/sync_neiva.py  → public/data/neiva.{geojson,meta.json}
 API de IDECA   → scripts/sync_bogota.py → public/data/bogota.{geojson,meta.json}
-Cali, Medellín y Barranquilla → scripts/sync_<ciudad>.py + publish.py → public/data/<ciudad>.…
+Las demás     → scripts/sync_<ciudad>.py + publish.py → public/data/<ciudad>.…
                                             ├─ navegador: src/main.ts → lista, ficha y mapa
                                             └─ build: vite.config.ts → scripts/seo-pages.ts → HTML y sitemap
 ```
@@ -48,6 +48,9 @@ El barrio seleccionado vive en la URL (`?barrio=<id>`) y la ciudad también (`?c
 - **Texto ajeno al DOM con `textContent`**, o con `escapeHtml`/`jsonLd` en las páginas estáticas.
 - **Teselas de OpenStreetMap:** atribución siempre visible, sin precarga ni descarga masiva. Las pruebas nunca las piden.
 - **Localidades de Bogotá:** la fuente no las trae; se calculan por superposición y quedan en `null` si ninguna contiene el 90 % del área. No bajes ese umbral para llenar vacíos.
+- **Comunas de Bucaramanga e Ibagué:** también se calculan, con la misma función y el mismo umbral.
+- **Nombres repetidos sin código** (Bucaramanga, Ibagué y Pereira): se numeran de occidente a oriente en el `id`. Si cambia un grupo al actualizar, revisa los enlaces.
+- **Sin licencia declarada** (Neiva, Cartagena, Bucaramanga, Pereira, Ibagué y Manizales): `license` queda en `null` y la interfaz lo dice. No la supongas.
 - **Barranquilla:** la fuente no trae códigos ni numera las localidades. No cambies el orden de `LOCALITIES`, y revisa los enlaces si cambia un nombre.
 - **Licencias CC BY-SA** (Medellín y Barranquilla): conserva la atribución, los cambios declarados en `source.changes` y la misma licencia.
 - Los importadores solo usan la biblioteca estándar de Python.

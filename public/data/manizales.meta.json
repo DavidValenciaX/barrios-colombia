@@ -1,0 +1,32 @@
+{
+  "city": "Manizales",
+  "department": "Caldas",
+  "municipalityCode": "17001",
+  "publisher": "Alcaldía de Manizales",
+  "layerName": "Límite de barrios Municipio de Manizales",
+  "layerUrl": "https://sig.manizales.gov.co/wadmzl/rest/services/20_WEB/2021_consulta_catas_urbano_web/FeatureServer/1",
+  "queryUrl": "https://sig.manizales.gov.co/wadmzl/rest/services/20_WEB/2021_consulta_catas_urbano_web/FeatureServer/1/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID&f=geojson&maxAllowableOffset=0.00001",
+  "communesUrl": "https://sig.manizales.gov.co/wadmzl/rest/services/20_WEB/2021_consulta_catas_urbano_web/FeatureServer/0/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=false&orderByFields=OBJECTID&f=geojson",
+  "metadataUrl": "https://www.arcgis.com/sharing/rest/content/items/53ddc71c63e9474486a44af3ef334684?f=json",
+  "license": null,
+  "sourceRecordCount": 116,
+  "retrievedAt": "2026-12-24T22:10:46.213856+00:00",
+  "cartographyDate": null,
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 114,
+  "unassignedCommuneCount": 0,
+  "geometryCounts": {
+    "Polygon": 106,
+    "MultiPolygon": 8
+  },
+  "sha256": "e50fb87cd9a7b21bcdc3653b20c0080b078642c87724905fc0effe26241fbe7d",
+  "notes": [
+    "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "Según la fuente, los límites son conformes a los Acuerdos Municipales 589 de 2004 y 1038 de 2019.",
+    "Los registros con el mismo nombre y comuna se unen en una sola área.",
+    "Se omiten los huecos de menos de un metro, que desaparecen al redondear las coordenadas.",
+    "La capa no trae códigos: los identificadores se forman con el nombre, que no se repite.",
+    "La API simplifica los contornos con una tolerancia de 0.00001 grados, cerca de un metro.",
+    "Los nombres se presentan con mayúscula inicial; no se agregan tildes ni se corrige su ortografía."
+  ]
+}

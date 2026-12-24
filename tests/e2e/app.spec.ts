@@ -396,17 +396,22 @@ test('a far mixed sector can be found, and the whole city view returns to the ne
   await expect(quiroga).toBeInViewport();
 });
 
-for (const { city, name, areas, filter, area, division } of [
+for (const { city, name, areas, filter, area, division, credit = 'CC BY' } of [
   { city: 'cali', name: 'Cali', areas: 342, filter: 'Comuna 3 (15)', area: 'San Antonio', division: 'Comuna 3' },
   { city: 'medellin', name: 'Medellín', areas: 269, filter: 'Comuna 4 – Aranjuez (17)', area: 'Moravia', division: 'Comuna 4 – Aranjuez' },
   { city: 'barranquilla', name: 'Barranquilla', areas: 181, filter: 'Riomar (22)', area: 'Las Flores', division: 'Localidad Riomar' },
+  { city: 'cartagena', name: 'Cartagena', areas: 181, filter: 'Localidad 1 – Historica y del Caribe Norte (75)', area: 'Getsemani', division: 'Localidad 1 – Historica y del Caribe Norte', credit: 'Planeación de Cartagena' },
+  { city: 'bucaramanga', name: 'Bucaramanga', areas: 218, filter: 'Comuna 12 – Cabecera del Llano (14)', area: 'Cabecera del Llano', division: 'Comuna 12 – Cabecera del Llano', credit: 'Planeación de Bucaramanga' },
+  { city: 'pereira', name: 'Pereira', areas: 472, filter: 'Cuba (9)', area: 'Cuba', division: 'Comuna Cuba', credit: 'SIGPER' },
+  { city: 'ibague', name: 'Ibagué', areas: 468, filter: 'Comuna 1 (10)', area: 'La Pola', division: 'Comuna 1', credit: 'Cortolima' },
+  { city: 'manizales', name: 'Manizales', areas: 114, filter: 'Comuna 1 – Atardeceres (10)', area: 'Chipre', division: 'Comuna 1 – Atardeceres', credit: 'Alcaldía de Manizales' },
 ]) {
   test(`${name} can be filtered, searched and opened from its static page, also at 320 px`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.goto(`/?ciudad=${city}`);
     await expect(page.locator('#result-count')).toHaveText(`${areas} áreas disponibles`);
     await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(areas);
-    await expect(page.locator('.leaflet-control-attribution')).toContainText('CC BY');
+    await expect(page.locator('.leaflet-control-attribution')).toContainText(credit);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const attribution = await page.locator('.leaflet-control-attribution').boundingBox();
     const sidebar = await page.locator('.sidebar').boundingBox();

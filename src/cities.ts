@@ -160,8 +160,125 @@ export const BARRANQUILLA: City = {
   },
 };
 
+export const CARTAGENA: City = {
+  slug: 'cartagena',
+  name: 'Cartagena',
+  department: 'Bolívar',
+  place: 'Cartagena, Bolívar',
+  titlePlace: 'Cartagena (Bolívar)',
+  region: 'Bolívar',
+  code: '13001',
+  bounds: [-75.6, 10.2, -75.4, 10.5],
+  division: { singular: 'localidad', plural: 'localidades', count: 3, named: 'Localidad {number} – {name}' },
+  unassignedNote: 'La fuente no asigna una localidad a esta área.',
+  searchExample: 'Getsemaní, Manga…',
+  map: { center: [10.372, -75.498], zoom: 12 },
+  source: {
+    layerName: 'F_DP_Barrios',
+    layerUrl: 'https://services5.arcgis.com/NH8goQnevWdS65Vx/arcgis/rest/services/F_DP_Barrios/FeatureServer/0',
+    attribution: 'Planeación de Cartagena',
+    description: 'de la Secretaría de Planeación Distrital de Cartagena de Indias; la mayoría de los registros cita el POT de 2001 (Decreto 0977).',
+    note: 'Es la división del suelo urbano: barrios, urbanizaciones y algunas zonas de crecimiento o industriales. No se incluyen los corregimientos ni las islas. Los límites son una referencia y pueden diferir de la delimitación vigente. Los contornos están simplificados con una tolerancia cercana a un metro.',
+    licenseUrl: null,
+  },
+};
+
+export const BUCARAMANGA: City = {
+  slug: 'bucaramanga',
+  name: 'Bucaramanga',
+  department: 'Santander',
+  place: 'Bucaramanga, Santander',
+  titlePlace: 'Bucaramanga (Santander)',
+  region: 'Santander',
+  code: '68001',
+  bounds: [-73.2, 7.05, -73.05, 7.2],
+  division: { singular: 'comuna', plural: 'comunas', count: 17, named: 'Comuna {number} – {name}' },
+  unassignedNote: 'Esta área se reparte entre varias comunas o no coincide lo suficiente con una sola.',
+  searchExample: 'Cabecera del Llano, Mutis…',
+  map: { center: [7.125, -73.132], zoom: 13 },
+  source: {
+    layerName: 'POT_Barrios',
+    layerUrl: 'https://services6.arcgis.com/KmKGWMjOsgTLFBpe/arcgis/rest/services/POT_Barrios/FeatureServer/0',
+    attribution: 'Planeación de Bucaramanga',
+    description: 'de la Secretaría de Planeación de Bucaramanga, que tiene pendiente confirmar la fuente original y la vigencia de esta cartografía.',
+    note: 'Solo cubre el municipio de Bucaramanga, no toda su área metropolitana. La comuna se calcula superponiendo la capa de comunas de la misma Secretaría; si menos del 90 % del área cae en una sola, queda sin asignar. Los nombres conservan la ortografía de la fuente. Los contornos están simplificados con una tolerancia cercana a un metro.',
+    licenseUrl: null,
+  },
+};
+
+export const PEREIRA: City = {
+  slug: 'pereira',
+  name: 'Pereira',
+  department: 'Risaralda',
+  place: 'Pereira, Risaralda',
+  titlePlace: 'Pereira (Risaralda)',
+  region: 'Risaralda',
+  code: '66001',
+  bounds: [-75.9, 4.7, -75.6, 4.9],
+  division: { singular: 'comuna', plural: 'comunas', count: 19, named: 'Comuna {name}' },
+  unassignedNote: 'La fuente no asigna una comuna a esta área.',
+  searchExample: 'Cuba, Los Álamos…',
+  map: { center: [4.806, -75.711], zoom: 13 },
+  source: {
+    layerName: 'Barrios del municipio de Pereira',
+    layerUrl: 'https://services3.arcgis.com/Zdpg0E6lri7EggIc/arcgis/rest/services/Barrios_del_municipio_de_Pereira/FeatureServer/0',
+    attribution: 'Alcaldía de Pereira (SIGPER)',
+    description: 'de la Alcaldía de Pereira, publicada por su sistema de información geográfica (SIGPER).',
+    note: 'Las áreas pueden corresponder a barrios, conjuntos, etapas o sectores. No se incluye el municipio de Dosquebradas. Los límites son una referencia y pueden diferir de la delimitación vigente. Los nombres conservan la ortografía de la fuente, que omite tildes y eñes.',
+    licenseUrl: null,
+  },
+};
+
+export const IBAGUE: City = {
+  slug: 'ibague',
+  name: 'Ibagué',
+  department: 'Tolima',
+  place: 'Ibagué, Tolima',
+  titlePlace: 'Ibagué (Tolima)',
+  region: 'Tolima',
+  code: '73001',
+  bounds: [-75.35, 4.35, -75.05, 4.5],
+  division: { singular: 'comuna', plural: 'comunas', count: 13 },
+  unassignedNote: 'Esta área se reparte entre varias comunas o no coincide lo suficiente con una sola.',
+  searchExample: 'La Pola, Cádiz…',
+  map: { center: [4.426, -75.199], zoom: 13 },
+  source: {
+    layerName: 'Barrios_Ibague',
+    layerUrl: 'https://sia.cortolima.gov.co/arcgis/rest/services/Hosted/Barrios_de_Ibague/FeatureServer/0',
+    attribution: 'Cortolima',
+    description: 'de la Corporación Autónoma Regional del Tolima (Cortolima).',
+    note: 'Las áreas pueden corresponder a barrios, urbanizaciones, conjuntos o instituciones. La fuente publica 46 áreas sin nombre, que no se incluyen. La comuna se calcula superponiendo la capa de comunas de la misma entidad; si menos del 90 % del área cae en una sola, queda sin asignar. Los contornos están simplificados con una tolerancia cercana a un metro.',
+    licenseUrl: null,
+  },
+};
+
+export const MANIZALES: City = {
+  slug: 'manizales',
+  name: 'Manizales',
+  department: 'Caldas',
+  place: 'Manizales, Caldas',
+  titlePlace: 'Manizales (Caldas)',
+  region: 'Caldas',
+  code: '17001',
+  bounds: [-75.6, 5.0, -75.4, 5.15],
+  division: { singular: 'comuna', plural: 'comunas', count: 12, named: 'Comuna {number} – {name}' },
+  unassignedNote: 'La fuente no asigna una comuna a esta área.',
+  searchExample: 'Chipre, La Enea…',
+  map: { center: [5.064, -75.487], zoom: 13 },
+  source: {
+    layerName: 'Límite de barrios Municipio de Manizales',
+    layerUrl: 'https://sig.manizales.gov.co/wadmzl/rest/services/20_WEB/2021_consulta_catas_urbano_web/FeatureServer/1',
+    attribution: 'Alcaldía de Manizales',
+    description: 'de la Alcaldía de Manizales, que la presenta conforme a los Acuerdos Municipales 589 de 2004 y 1038 de 2019.',
+    note: 'Son los barrios de las 12 comunas; no se incluyen los corregimientos. Los límites son una referencia y no reemplazan un concepto oficial. Los nombres conservan la ortografía de la fuente. Los contornos están simplificados con una tolerancia cercana a un metro.',
+    licenseUrl: null,
+  },
+};
+
 /** The first one is what the site root opens, as it did when it was the only city. The rest are in alphabetical order. */
-export const CITIES: readonly City[] = [NEIVA, BARRANQUILLA, BOGOTA, CALI, MEDELLIN];
+export const CITIES: readonly City[] = [
+  NEIVA, BARRANQUILLA, BOGOTA, BUCARAMANGA, CALI, CARTAGENA, IBAGUE, MANIZALES, MEDELLIN, PEREIRA,
+];
 
 /** The city an area belongs to, by its DIVIPOLA code. */
 export function cityByCode(code: string): City {

@@ -1,0 +1,40 @@
+{
+  "city": "Cartagena",
+  "department": "Bolívar",
+  "municipalityCode": "13001",
+  "publisher": "Secretaría de Planeación Distrital de Cartagena de Indias",
+  "layerName": "F_DP_Barrios",
+  "layerUrl": "https://services5.arcgis.com/NH8goQnevWdS65Vx/arcgis/rest/services/F_DP_Barrios/FeatureServer/0",
+  "queryUrl": "https://services5.arcgis.com/NH8goQnevWdS65Vx/arcgis/rest/services/F_DP_Barrios/FeatureServer/0/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=FID&f=geojson&maxAllowableOffset=0.00001",
+  "metadataUrl": "https://www.arcgis.com/sharing/rest/content/items/1a46dd6e6dc4481ea45fc1cdf2791fe0?f=json",
+  "serviceLastEditedAt": "2026-09-03T19:34:08.111000+00:00",
+  "license": null,
+  "sourceRecordCount": 182,
+  "categoryCounts": {
+    "BARRIO": 169,
+    "URBANIZACIÓN": 7,
+    "ZONA INDUSTRIAL": 1,
+    "ZONA DE CRECIMIENTO": 3,
+    "Área Cerro de Albornoz": 1
+  },
+  "retrievedAt": "2026-12-24T22:10:46.662388+00:00",
+  "cartographyDate": null,
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 181,
+  "unassignedCommuneCount": 0,
+  "geometryCounts": {
+    "Polygon": 179,
+    "MultiPolygon": 2
+  },
+  "sha256": "3d0af6f1aae48b94f33911b9f896bae40b464508c4a4146d7c1829829c3c9eee",
+  "notes": [
+    "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "Es la división del suelo urbano; los corregimientos y las islas quedan fuera.",
+    "La fuente distingue barrios, urbanizaciones, zonas de crecimiento y otras áreas; se importan todas.",
+    "Los registros con el mismo nombre, localidad y unidad comunera se unen en una sola área.",
+    "La fuente no trae códigos: los identificadores se forman con el nombre, que no se repite.",
+    "La API simplifica los contornos con una tolerancia de 0.00001 grados, cerca de un metro.",
+    "Los nombres se presentan con mayúscula inicial; no se agregan tildes.",
+    "La fecha de modificación del servicio no indica la fecha de la cartografía."
+  ]
+}

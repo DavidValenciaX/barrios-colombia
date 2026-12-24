@@ -54,14 +54,14 @@ const html = `<!doctype html>
   .brand .dot { color: #82b8cb; }
   h1 { font-size: 74px; line-height: 1.02; font-weight: 800; letter-spacing: -2px; }
   p { font-size: 28px; line-height: 1.35; color: #cfe3ec; }
-  .pill { align-self: flex-start; font-size: 22px; font-weight: 600; padding: 10px 20px; border-radius: 999px; background: rgba(130, 184, 203, 0.18); border: 1.5px solid rgba(130, 184, 203, 0.55); color: #e9f4f8; }
+  .pill { align-self: flex-start; font-size: 22px; font-weight: 600; line-height: 1.5; padding: 10px 24px; border-radius: 28px; background: rgba(130, 184, 203, 0.18); border: 1.5px solid rgba(130, 184, 203, 0.55); color: #e9f4f8; }
 </style></head><body>
   <svg class="map" viewBox="0 0 ${WIDTH} ${HEIGHT}" aria-hidden="true">${paths}</svg>
   <div class="text">
     <div class="brand"><svg viewBox="0 0 42 42" fill="none"><path d="m3 10 15-6 5 13-9 9-11-4Z" fill="#4f8ad0"/><path d="m23 4 16 6v14l-12-6Z" fill="#2fae93"/><path d="m16 29 9-8 14 7-15 10-14-5Z" fill="#82b8cb"/></svg><span>barrios-colombia<span class="dot">.</span></span></div>
     <h1>Encuentra tu barrio en el mapa</h1>
     <p>Busca por nombre y mira sus límites. Con información pública, gratis.</p>
-    <span class="pill">Bogotá · Medellín · Cali · Barranquilla · Neiva</span>
+    <span class="pill">Bogotá · Medellín · Cali · Barranquilla · Cartagena<br>Bucaramanga · Pereira · Ibagué · Manizales · Neiva</span>
   </div>
 </body></html>`;
 

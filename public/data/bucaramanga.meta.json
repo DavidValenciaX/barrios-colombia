@@ -1,0 +1,32 @@
+{
+  "city": "Bucaramanga",
+  "department": "Santander",
+  "municipalityCode": "68001",
+  "publisher": "Secretaría de Planeación de Bucaramanga",
+  "layerName": "POT_Barrios",
+  "layerUrl": "https://services6.arcgis.com/KmKGWMjOsgTLFBpe/arcgis/rest/services/POT_Barrios/FeatureServer/0",
+  "queryUrl": "https://services6.arcgis.com/KmKGWMjOsgTLFBpe/arcgis/rest/services/POT_Barrios/FeatureServer/0/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=FID&f=geojson&maxAllowableOffset=0.00001",
+  "communesUrl": "https://services6.arcgis.com/KmKGWMjOsgTLFBpe/arcgis/rest/services/comunas_1/FeatureServer/0/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=FID&f=geojson",
+  "metadataUrl": "https://www.arcgis.com/sharing/rest/content/items/c0e132c2f15642cfab2670bb8c2290ca?f=json",
+  "serviceLastEditedAt": "2025-09-17T03:08:39.761000+00:00",
+  "license": null,
+  "retrievedAt": "2026-12-24T22:11:51.130277+00:00",
+  "cartographyDate": null,
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 218,
+  "unassignedCommuneCount": 3,
+  "geometryCounts": {
+    "Polygon": 210,
+    "MultiPolygon": 8
+  },
+  "sha256": "1ad3bc268961d9d684c12b9b6d78fe874343198407fe8244d4330fc9cfa948d5",
+  "notes": [
+    "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "La Secretaría publica otra copia de estos barrios (Barrios_Bucaramanga), sin Ciudadela Real de Minas. Su ficha dice que la fuente original, la fecha de corte y la vigencia están pendientes de confirmar.",
+    "La comuna no viene en la capa: se calcula por superposición con la capa municipal de comunas y queda sin asignar si ninguna contiene al menos el 90 % del área.",
+    "La fuente no trae códigos: los identificadores se forman con el nombre. Las áreas distintas que comparten nombre se numeran de occidente a oriente.",
+    "La API simplifica los contornos con una tolerancia de 0.00001 grados, cerca de un metro.",
+    "Los nombres se presentan con mayúscula inicial; no se agregan tildes ni se corrige su ortografía.",
+    "La fecha de modificación del servicio no indica la fecha de la cartografía."
+  ]
+}

@@ -14,7 +14,7 @@ test('the build emits the static pages, their stylesheet and the sitemap', () =>
   const emitFile = vi.fn();
   plugin.generateBundle.call({ emitFile });
   const names = emitFile.mock.calls.map(([file]) => file.fileName);
-  for (const name of ['neiva/index.html', 'neiva/el-penon/index.html', 'bogota/index.html', 'cali/index.html', 'medellin/index.html', 'barranquilla/index.html', '404.html', 'sitemap.xml', STYLESHEET]) {
+  for (const name of ['neiva/index.html', 'neiva/el-penon/index.html', 'bogota/index.html', 'cali/index.html', 'medellin/index.html', 'barranquilla/index.html', 'cartagena/index.html', 'bucaramanga/index.html', 'pereira/index.html', 'ibague/index.html', 'manizales/index.html', '404.html', 'sitemap.xml', STYLESHEET]) {
     assert.ok(names.includes(name), name);
   }
   assert.equal(new Set(names).size, names.length);

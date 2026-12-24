@@ -1,6 +1,6 @@
 # barrios-colombia
 
-Encuentra un barrio de Colombia y consulta su contorno en el mapa. Disponible para **Bogotá**, **Medellín**, **Cali**, **Barranquilla** y **Neiva**.
+Encuentra un barrio de Colombia y consulta su contorno en el mapa. Disponible para **Bogotá**, **Medellín**, **Cali**, **Barranquilla**, **Cartagena**, **Bucaramanga**, **Pereira**, **Ibagué**, **Manizales** y **Neiva**.
 
 Sitio publicado: [barrios-colombia.pages.dev](https://barrios-colombia.pages.dev/).
 
@@ -8,7 +8,7 @@ Repositorio público: [DavidValenciaX/barrios-colombia](https://github.com/David
 
 ## Primera versión
 
-- 266 áreas de Neiva, 1091 sectores catastrales de Bogotá, 342 áreas de Cali, 269 de Medellín y 181 de Barranquilla, con sus contornos y miniaturas de cada geometría.
+- 266 áreas de Neiva, 1091 sectores catastrales de Bogotá, 342 áreas de Cali, 269 de Medellín, 181 de Barranquilla, 181 de Cartagena, 218 de Bucaramanga, 472 de Pereira, 468 de Ibagué y 114 de Manizales, con sus contornos y miniaturas de cada geometría.
 - Búsqueda sin distinción de tildes, mayúsculas ni orden de las palabras.
 - Cambio de ciudad, y filtro por comuna o localidad, incluidos los registros sin asignar.
 - Selección desde la lista o el mapa, zoom al contorno y área aproximada en hectáreas.
@@ -55,6 +55,18 @@ Fuente: [Barrios de Barranquilla según POT](https://www.datos.gov.co/d/qui6-qeu
 
 Las copias de Medellín y Barranquilla en `public/data/` son adaptaciones y se distribuyen con la misma licencia de su original.
 
+### Cartagena, Bucaramanga, Pereira, Ibagué y Manizales
+
+| Ciudad | Fuente | Áreas | Sin asignar |
+| --- | --- | --- | --- |
+| Cartagena | [F_DP_Barrios](https://services5.arcgis.com/NH8goQnevWdS65Vx/arcgis/rest/services/F_DP_Barrios/FeatureServer/0), Secretaría de Planeación Distrital | 181 en 3 localidades | 0 |
+| Bucaramanga | [POT_Barrios](https://services6.arcgis.com/KmKGWMjOsgTLFBpe/arcgis/rest/services/POT_Barrios/FeatureServer/0), Secretaría de Planeación | 218 en 17 comunas | 3 |
+| Pereira | [Barrios del municipio de Pereira](https://services3.arcgis.com/Zdpg0E6lri7EggIc/arcgis/rest/services/Barrios_del_municipio_de_Pereira/FeatureServer/0), Alcaldía (SIGPER) | 472 en 19 comunas | 13 |
+| Ibagué | [Barrios_Ibague](https://sia.cortolima.gov.co/arcgis/rest/services/Hosted/Barrios_de_Ibague/FeatureServer/0), Cortolima | 468 en 13 comunas | 18 |
+| Manizales | [Límite de barrios](https://sig.manizales.gov.co/wadmzl/rest/services/20_WEB/2021_consulta_catas_urbano_web/FeatureServer/1), Alcaldía | 114 en 12 comunas | 0 |
+
+Son capas públicas, pero **ninguna de las cinco declara una licencia de reutilización**: debe aclararse con cada entidad, igual que en Neiva. En Bucaramanga e Ibagué la comuna se calcula por superposición, con el mismo criterio que en Bogotá.
+
 ### Actualizar
 
 ```sh
@@ -63,6 +75,11 @@ npm run data:sync:bogota         # Bogotá
 npm run data:sync:cali           # Cali
 npm run data:sync:medellin       # Medellín
 npm run data:sync:barranquilla   # Barranquilla
+npm run data:sync:cartagena      # Cartagena
+npm run data:sync:bucaramanga    # Bucaramanga
+npm run data:sync:pereira        # Pereira
+npm run data:sync:ibague         # Ibagué
+npm run data:sync:manizales      # Manizales
 ```
 
 Cada importador comprueba el conteo de la API y las coordenadas, conserva la procedencia y genera la copia normalizada y sus metadatos. Nunca inventa límites ni reemplaza un polígono faltante con un punto o un círculo.
@@ -93,7 +110,7 @@ Ambos comandos fallan si la cobertura baja de los mínimos definidos en [vitest.
 
 El mapa es una aplicación de una sola página. Para que los buscadores puedan indexar cada barrio, `npm run build` genera además páginas HTML estáticas a partir de la copia de datos ([scripts/seo-pages.ts](scripts/seo-pages.ts)):
 
-- `/neiva/`, `/bogota/`, `/cali/`, `/medellin/` y `/barranquilla/`: todos los barrios agrupados por comuna o localidad.
+- `/neiva/`, `/bogota/`, `/cali/` y las demás ciudades: todos los barrios agrupados por comuna o localidad.
 - `/<ciudad>/<barrio>/`: una ficha por área con título, descripción, contorno, datos estructurados (schema.org) y enlace al mapa.
 - `/sitemap.xml` con todas esas direcciones, `/404.html` y [public/robots.txt](public/robots.txt).
 
@@ -109,6 +126,6 @@ El mapa base usa OpenStreetMap con atribución visible. Respeta la [política de
 
 ## Siguiente alcance
 
-Validar vigencia, cobertura y reutilización con Planeación de Neiva; incorporar otras ciudades mediante importadores propios; identificar alias y distinguir barrios, urbanizaciones y sectores cuando las fuentes lo permitan.
+Validar vigencia, cobertura y reutilización con las entidades que no declaran licencia; incorporar otras ciudades mediante importadores propios; identificar alias y distinguir barrios, urbanizaciones y sectores cuando las fuentes lo permitan.
 
 Más detalles en [las fuentes de datos](docs/data-sources.md) y [el historial de versiones](CHANGELOG.md).

@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
 import type { Polygon } from 'geojson';
-import { BARRANQUILLA, BOGOTA, CALI, CITIES, cityByCode, cityFromUrl, MEDELLIN, NEIVA } from '../../src/cities.ts';
+import {
+  BARRANQUILLA, BOGOTA, BUCARAMANGA, CALI, CARTAGENA, CITIES, cityByCode, cityFromUrl, IBAGUE, MANIZALES, MEDELLIN, NEIVA, PEREIRA,
+} from '../../src/cities.ts';
 import { areaHectares, communeLabel, communeShortLabel, formatRetrievedAt, geometryBounds, neighborhoodSlugs, readFilterState, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
 import type { Neighborhood, NeighborhoodCollection } from '../../src/data.ts';
 
@@ -210,6 +212,11 @@ test.each([
   { city: CALI, areas: 342, unassigned: 0 },
   { city: MEDELLIN, areas: 269, unassigned: 0 },
   { city: BARRANQUILLA, areas: 181, unassigned: 8 },
+  { city: CARTAGENA, areas: 181, unassigned: 0 },
+  { city: BUCARAMANGA, areas: 218, unassigned: 3 },
+  { city: PEREIRA, areas: 472, unassigned: 13 },
+  { city: IBAGUE, areas: 468, unassigned: 18 },
+  { city: MANIZALES, areas: 114, unassigned: 0 },
 ])('the $city.name snapshot is complete, unchanged and only takes ids of its own city', ({ city, areas, unassigned }) => {
   const bytes = readFileSync(new URL(`../../public/data/${city.slug}.geojson`, import.meta.url));
   const metadata = JSON.parse(readFileSync(new URL(`../../public/data/${city.slug}.meta.json`, import.meta.url), 'utf8'));
@@ -264,6 +271,9 @@ test('divisions are named in the terms of each city', () => {
   assert.equal(communeLabel(riomar), 'Localidad Riomar');
   assert.equal(communeShortLabel(riomar), 'Riomar');
   assert.equal(communeShortLabel({ commune: 2, municipalityCode: '76001' }), 'Comuna 2');
+  const cuba = { commune: 9, communeName: 'Cuba', municipalityCode: '66001' };
+  assert.equal(communeLabel(cuba), 'Comuna Cuba');
+  assert.equal(communeShortLabel(cuba), 'Cuba');
   assert.throws(() => cityByCode('99999'), /Unknown/);
 });
 
@@ -274,6 +284,7 @@ test('a link opens the city of its area, then the one it names, then the first',
   assert.equal(cityOf('?ciudad=atlantida'), 'neiva');
   assert.equal(cityOf('?barrio=08001-el-prado'), 'barranquilla');
   assert.equal(cityOf('?barrio=11001-001101-x'), 'bogota');
+  assert.equal(cityOf('?barrio=73001-1-la-gaitana'), 'ibague');
   assert.equal(cityOf('?ciudad=bogota&barrio=41001-25-x'), 'neiva');
   assert.equal(selectedUrl('https://example.org/', BOGOTA, null).search, '?ciudad=bogota');
   assert.equal(selectedUrl('https://example.org/?ciudad=bogota', NEIVA, null).search, '');

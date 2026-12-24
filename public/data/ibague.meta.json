@@ -1,0 +1,32 @@
+{
+  "city": "Ibagué",
+  "department": "Tolima",
+  "municipalityCode": "73001",
+  "publisher": "Corporación Autónoma Regional del Tolima (Cortolima)",
+  "layerName": "Barrios_Ibague",
+  "layerUrl": "https://sia.cortolima.gov.co/arcgis/rest/services/Hosted/Barrios_de_Ibague/FeatureServer/0",
+  "queryUrl": "https://sia.cortolima.gov.co/arcgis/rest/services/Hosted/Barrios_de_Ibague/FeatureServer/0/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=fid&f=geojson&maxAllowableOffset=0.00001",
+  "communesUrl": "https://sia.cortolima.gov.co/arcgis/rest/services/Hosted/Comunas_de_Ibague/FeatureServer/0/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=fid&f=geojson",
+  "metadataUrl": "https://sia.cortolima.gov.co/arcgis/rest/services/Hosted/Barrios_de_Ibague/FeatureServer/0?f=json",
+  "license": null,
+  "sourceRecordCount": 514,
+  "unnamedOmittedCount": 46,
+  "retrievedAt": "2026-12-24T22:10:50.923943+00:00",
+  "cartographyDate": null,
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 468,
+  "unassignedCommuneCount": 18,
+  "geometryCounts": {
+    "Polygon": 468
+  },
+  "sha256": "c4692c9d7890ae3d7b6fe2765c21396258574661a7a6d766154d92e99afb4b5e",
+  "notes": [
+    "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "Se omiten los registros que la fuente llama «Sin informacion POT».",
+    "La comuna no viene en la capa: se calcula por superposición con la capa de comunas de Cortolima y queda sin asignar si ninguna contiene al menos el 90 % del área.",
+    "La fuente no trae códigos: los identificadores se forman con el nombre. Las áreas distintas que comparten nombre se numeran de occidente a oriente.",
+    "La API simplifica los contornos con una tolerancia de 0.00001 grados, cerca de un metro.",
+    "Los nombres se presentan con mayúscula inicial; no se agregan tildes.",
+    "La fuente no especifica la licencia de reutilización."
+  ]
+}

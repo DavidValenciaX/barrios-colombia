@@ -1,0 +1,34 @@
+{
+  "city": "Pereira",
+  "department": "Risaralda",
+  "municipalityCode": "66001",
+  "publisher": "Alcaldía de Pereira (SIGPER)",
+  "layerName": "Barrios_del_municipio_de_Pereira",
+  "layerUrl": "https://services3.arcgis.com/Zdpg0E6lri7EggIc/arcgis/rest/services/Barrios_del_municipio_de_Pereira/FeatureServer/0",
+  "queryUrl": "https://services3.arcgis.com/Zdpg0E6lri7EggIc/arcgis/rest/services/Barrios_del_municipio_de_Pereira/FeatureServer/0/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=FID&f=geojson",
+  "metadataUrl": "https://www.arcgis.com/sharing/rest/content/items/900f6ace1d54413d8056494b749e25bf?f=json",
+  "serviceLastEditedAt": "2026-08-16T22:35:08.957000+00:00",
+  "license": null,
+  "sourceRecordCount": 486,
+  "ruralOmittedCount": 1,
+  "retrievedAt": "2026-12-24T22:09:23.302519+00:00",
+  "cartographyDate": null,
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 472,
+  "unassignedCommuneCount": 13,
+  "geometryCounts": {
+    "Polygon": 460,
+    "MultiPolygon": 12
+  },
+  "sha256": "eb67c8d84be860706a892904e8dbe86216dcb7917fb9092100e7e8f87ed631d8",
+  "notes": [
+    "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "Los registros con el mismo código y nombre son partes de una misma área y se unen.",
+    "Varias áreas distintas comparten código: el identificador combina el código y el nombre.",
+    "Las áreas sin código no se unen; si repiten nombre, se numeran de occidente a oriente.",
+    "Se omite la única vereda que incluye la capa.",
+    "Los registros a los que la fuente no asigna comuna quedan sin asignar.",
+    "Se quitan de los nombres las marcas de referencia de la fuente, como «*2», y se corrige un error de codificación; no se agregan tildes ni eñes.",
+    "La fecha de modificación del servicio no indica la fecha de la cartografía."
+  ]
+}

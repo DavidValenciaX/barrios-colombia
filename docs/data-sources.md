@@ -107,13 +107,103 @@ Los contornos se simplifican igual que en Bogotá, con 0,00001 grados: la descar
 
 Las copias de Medellín y Barranquilla son adaptaciones y se distribuyen con la licencia CC BY-SA 4.0 de sus originales.
 
+## Cartagena: capa principal
+
+- Publicador: Secretaría de Planeación Distrital de Cartagena de Indias, en su cuenta de ArcGIS Online.
+- [Directorio REST de la capa](https://services5.arcgis.com/NH8goQnevWdS65Vx/arcgis/rest/services/F_DP_Barrios/FeatureServer/0), `F_DP_Barrios`.
+
+| Comprobación de la copia del 24 de diciembre de 2026 | Resultado |
+| --- | --- |
+| Registros de la fuente | 182 |
+| Importados | 181 |
+| Barrios, urbanizaciones y otras áreas | 169, 7 y 5 |
+| Localidades | 3, ningún registro sin asignar |
+| Última edición informada por la capa | 3 de septiembre de 2026 |
+| Licencia informada en los metadatos | No especificada |
+
+La mayoría de los registros cita el Decreto 0977 de 2001 (POT) y el Acuerdo 006 de 2003; nueve provienen del diagnóstico del POT de 2025. La cita se conserva en `source`. Las otras áreas son tres zonas de crecimiento, la zona industrial y el cerro de Albornoz. Los corregimientos y las islas quedan fuera de esta capa.
+
+Policarpa figura en dos registros, uno de ellos de unos 100 m²: se unen en una sola área. La fuente no trae códigos, así que los identificadores se forman con el código DIVIPOLA (13001) y el nombre, como en Barranquilla. En datos.gov.co hay una lista de [Barrios Oficiales](https://www.datos.gov.co/d/7ukm-gc2c) con licencia CC BY-SA, pero sin contornos: no se usa.
+
+## Bucaramanga: capa principal
+
+- Publicador: Secretaría de Planeación de Bucaramanga, en su cuenta de ArcGIS Online.
+- Directorios REST de las capas de [barrios](https://services6.arcgis.com/KmKGWMjOsgTLFBpe/arcgis/rest/services/POT_Barrios/FeatureServer/0) (`POT_Barrios`) y [comunas](https://services6.arcgis.com/KmKGWMjOsgTLFBpe/arcgis/rest/services/comunas_1/FeatureServer/0).
+
+| Comprobación de la copia del 24 de diciembre de 2026 | Resultado |
+| --- | --- |
+| Registros, todos importados | 218 |
+| Comunas | 17 |
+| Sin comuna asignada | 3 |
+| Licencia informada en los metadatos | No especificada |
+
+- **Vigencia:** la Secretaría publica una copia posterior, [Barrios_Bucaramanga](https://www.arcgis.com/home/item.html?id=5cb7b6f613674fe79a723b78bff849ac), cuya ficha dice que la fuente original, la fecha de corte y la vigencia están pendientes de confirmar. Esa copia omite Ciudadela Real de Minas, el único barrio de la comuna 7; por eso se usa `POT_Barrios`.
+- **Comuna:** se calcula por superposición, con el mismo umbral del 90 % que en Bogotá. Quedan sin asignar El Tunel y Quebrada la Iglesia I y II.
+- **Nombres:** se conservan los errores de la fuente, como «Quintq Brigada» o «Igsabelar».
+- **Identificadores:** código DIVIPOLA (68001) y nombre. Hay dos áreas distintas llamadas Rio de Oro I.
+
+## Pereira: capa principal
+
+- Publicador: Alcaldía de Pereira, a través de SIGPER.
+- [Directorio REST de la capa](https://services3.arcgis.com/Zdpg0E6lri7EggIc/arcgis/rest/services/Barrios_del_municipio_de_Pereira/FeatureServer/0).
+
+| Comprobación de la copia del 24 de diciembre de 2026 | Resultado |
+| --- | --- |
+| Registros de la fuente | 486 |
+| Importados, tras unir partes | 472 |
+| Veredas omitidas | 1 |
+| Sin comuna asignada | 13 |
+| Última edición informada por la capa | 16 de agosto de 2026 |
+| Licencia informada en los metadatos | No especificada |
+
+- **Partes:** los registros con el mismo código y el mismo nombre se unen en un multipolígono.
+- **Identificadores:** código DIVIPOLA (66001), código del barrio y nombre. El código solo no basta: la fuente lo repite en áreas distintas, por ejemplo en cinco de la comuna El Oso.
+- **Nombres:** se quitan las marcas de referencia («*2, *3») y se repara un nombre mal codificado; `originalName` conserva el texto de la fuente. La capa no usa tildes ni eñes y no se agregan.
+- **Contornos:** solo se redondean las coordenadas.
+
+## Ibagué: capa principal
+
+- Publicador: Corporación Autónoma Regional del Tolima (Cortolima). No se encontró una capa pública de la Alcaldía.
+- Directorios REST de las capas de [barrios](https://sia.cortolima.gov.co/arcgis/rest/services/Hosted/Barrios_de_Ibague/FeatureServer/0) y [comunas](https://sia.cortolima.gov.co/arcgis/rest/services/Hosted/Comunas_de_Ibague/FeatureServer/0).
+
+| Comprobación de la copia del 24 de diciembre de 2026 | Resultado |
+| --- | --- |
+| Registros de la fuente | 514 |
+| Omitidos por llamarse «Sin informacion POT» | 46 |
+| Importados | 468 |
+| Sin comuna asignada | 18 |
+| Licencia informada en los metadatos | No especificada |
+
+La comuna se calcula por superposición, con el umbral del 90 %. Los identificadores usan el código DIVIPOLA (73001) y el nombre; siete nombres corresponden a dos áreas distintas cada uno. La capa incluye algunos conjuntos e instituciones. Existe otra capa, de la Policía, con 962 registros: no se usa porque mezcla los barrios con parqueaderos, bodegas y estaciones de servicio.
+
+## Manizales: capa principal
+
+- Publicador: Alcaldía de Manizales.
+- [Ficha de la capa](https://www.arcgis.com/home/item.html?id=53ddc71c63e9474486a44af3ef334684) y [directorio REST](https://sig.manizales.gov.co/wadmzl/rest/services/20_WEB/2021_consulta_catas_urbano_web/FeatureServer/1).
+
+| Comprobación de la copia del 24 de diciembre de 2026 | Resultado |
+| --- | --- |
+| Registros de la fuente | 116 |
+| Importados, tras unir partes | 114 |
+| Comunas | 12, ningún registro sin asignar |
+| Norma citada por la ficha | Acuerdos 589 de 2004 y 1038 de 2019 |
+| Licencia informada en los metadatos | No especificada |
+
+Puerta del Sol (Corinto) figura en tres registros de la misma comuna, que se unen. Se omite un hueco de pocos centímetros dentro de Asis, que desaparece al redondear. Los identificadores usan el código DIVIPOLA (17001) y el nombre, que se conserva como lo escribe la fuente («Buena Espernza»).
+
+## Nombres repetidos sin código
+
+En Bucaramanga, Ibagué y Pereira hay áreas distintas con el mismo nombre y sin código propio. Se numeran de occidente a oriente: `73001-1-la-gaitana` y `73001-2-la-gaitana`. Si la fuente agrega o quita una de ellas, revisa esos enlaces antes de publicar.
+
+Los contornos de Cartagena, Bucaramanga, Ibagué y Manizales se simplifican con 0,00001 grados, igual que en Bogotá.
+
 ## Validación y límites
 
 Cada importador compara el número descargado con el conteo del servicio. Rechaza respuestas truncadas, geometrías vacías, anillos abiertos, coordenadas no finitas o fuera del entorno de la ciudad e identificadores repetidos. No certifica la topología de los polígonos ni la vigencia normativa.
 
 Las hectáreas se calculan sobre las geometrías WGS84, restando los huecos y sumando los componentes de un multipolígono. Se presentan como aproximadas.
 
-La copia permite desarrollar y revisar la aplicación publicada en el repositorio personal de DavidValenciaX. En Neiva, la licencia de reutilización, la fecha cartográfica y la cobertura siguen pendientes de aclaración con la entidad y Planeación Municipal; los límites se presentan como referencia.
+La copia permite desarrollar y revisar la aplicación publicada en el repositorio personal de DavidValenciaX. En Neiva, Cartagena, Bucaramanga, Pereira, Ibagué y Manizales, la licencia de reutilización y la fecha cartográfica siguen pendientes de aclaración con cada entidad; los límites se presentan como referencia.
 
 ## Neiva: fuentes para contraste
 
