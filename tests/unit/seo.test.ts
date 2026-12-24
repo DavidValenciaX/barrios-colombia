@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
-import { BOGOTA, NEIVA } from '../../src/cities.ts';
+import { BOGOTA, MEDELLIN, NEIVA } from '../../src/cities.ts';
 import { neighborhoodSlugs, slugify } from '../../src/data.ts';
 import type { NeighborhoodCollection } from '../../src/data.ts';
 import { buildSeoFiles } from '../../scripts/seo-pages.ts';
@@ -101,4 +101,19 @@ test('a mixed sector is not presented as a neighborhood', () => {
     .find(({ fileName }) => fileName === 'bogota/nazareth-urbano/index.html')!.source;
   assert.match(html, /<title>Nazareth Urbano, sector mixto de Bogotá/);
   assert.match(html, /<dt>Tipo de sector<\/dt><dd>Mixto/);
+});
+
+test('Medellín shows number and name of the commune, its changes and its institutional areas', () => {
+  const base = { municipalityCode: '05001', commune: 7, communeName: 'Robledo' };
+  const pages = new Map(buildSeoFiles([{ city: MEDELLIN, collection: makeCollection(
+    makeNeighborhood({ ...base, id: 'a', name: 'Altamira' }),
+    makeNeighborhood({ ...base, id: 'b', name: 'Universidad Nacional', sectorType: 'institucional' }),
+  ), metadata: null }]).map((file) => [file.fileName, file.source]));
+  const html = pages.get('medellin/altamira/index.html')!;
+  assert.match(html, /<title>Altamira, barrio de Medellín \(Antioquia\) — Comuna 7 – Robledo \|/);
+  assert.match(html, /<dt>Comuna<\/dt><dd>Comuna 7 – Robledo<\/dd>/);
+  assert.match(html, /se simplificaron los contornos\. Esta adaptación se distribuye con la misma licencia\./);
+  const institution = pages.get('medellin/universidad-nacional/index.html')!;
+  assert.match(institution, /<title>Universidad Nacional, área institucional de Medellín/);
+  assert.match(institution, /<dt>Tipo de sector<\/dt><dd>Área institucional/);
 });

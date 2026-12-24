@@ -1,0 +1,30 @@
+{
+  "city": "Medellín",
+  "department": "Antioquia",
+  "municipalityCode": "05001",
+  "publisher": "Departamento Administrativo de Planeación de Medellín",
+  "layerName": "Barrios y Veredas (Mapa de Referencia)",
+  "layerUrl": "https://www.medellin.gov.co/servidormapas/rest/services/ServiciosCiudad/CartografiaBase/MapServer/9",
+  "queryUrl": "https://www.medellin.gov.co/servidormapas/rest/services/ServiciosCiudad/CartografiaBase/MapServer/9/query?where=subtipo_barriovereda+%3D+1+AND+limitecomunacorregimientoid+IN+%28%2701%27%2C%2702%27%2C%2703%27%2C%2704%27%2C%2705%27%2C%2706%27%2C%2707%27%2C%2708%27%2C%2709%27%2C%2710%27%2C%2711%27%2C%2712%27%2C%2713%27%2C%2714%27%2C%2715%27%2C%2716%27%29&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=objectid&maxAllowableOffset=0.00001&f=geojson",
+  "metadataUrl": "https://www.medellin.gov.co/giscatalogacion/srv/api/records/61a04bc9-2991-4495-8491-7f18f40a2972",
+  "license": "CC BY SA",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/deed.es",
+  "institutionalAreaCount": 20,
+  "retrievedAt": "2026-12-24T20:46:17.203056+00:00",
+  "cartographyDate": null,
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 269,
+  "unassignedCommuneCount": 0,
+  "geometryCounts": {
+    "Polygon": 269
+  },
+  "sha256": "70d25d3bd029cecbbff7e60350808b1c5d7391c405a4909c0bfc80b0bd1e65d5",
+  "notes": [
+    "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "Se incluyen los barrios de las 16 comunas; los cinco corregimientos, con sus cabeceras urbanas, veredas y áreas de expansión, quedan fuera.",
+    "La fuente incluye entre los barrios áreas institucionales, como universidades y parques (códigos Inst).",
+    "La API simplifica los contornos con una tolerancia de 0.00001 grados, cerca de un metro.",
+    "La licencia viene de la ficha del conjunto en el catálogo geográfico de la Alcaldía.",
+    "Los nombres se conservan como los escribe la fuente."
+  ]
+}

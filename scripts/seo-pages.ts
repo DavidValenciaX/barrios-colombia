@@ -5,7 +5,7 @@
  */
 import { CITIES } from '../src/cities.ts';
 import type { City } from '../src/cities.ts';
-import { areaHectares, capitalize, communeLabel, geometryBounds, neighborhoodPath, neighborhoodSlugs } from '../src/data.ts';
+import { areaHectares, capitalize, communeLabel, communeShortLabel, geometryBounds, neighborhoodPath, neighborhoodSlugs } from '../src/data.ts';
 import type { Neighborhood, NeighborhoodCollection } from '../src/data.ts';
 
 export const SITE_URL = 'https://barrios-colombia.pages.dev/';
@@ -108,7 +108,7 @@ function page({ title, description, path, siteUrl, city, body, structuredData = 
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />`;
   const license = city?.source.licenseUrl
-    ? ` Los datos se usan con <a href="${escapeHtml(city.source.licenseUrl)}">esta licencia</a>; se adaptaron los nombres y se simplificaron los contornos.` : '';
+    ? ` Los datos se usan con <a href="${escapeHtml(city.source.licenseUrl)}">esta licencia</a>; ${escapeHtml(city.source.changes ?? '')}` : '';
   const credit = city ? `
       <p>Contornos de la capa pública <strong>${escapeHtml(city.source.layerName)}</strong> ${escapeHtml(city.source.description)} Los límites son una referencia y pueden diferir de la delimitación vigente.${license}</p>` : '';
   const cityLinks = CITIES.map(({ slug, name }) => ` · <a href="/${slug}/">Barrios de ${name}</a>`).join('');
@@ -157,14 +157,16 @@ function neighborhoodPage(city: City, feature: Neighborhood, slugs: Map<string, 
   const { properties } = feature;
   const path = neighborhoodPath(city, slugs.get(properties.id)!);
   const { division, place } = city;
-  const mixed = properties.sectorType === 'mixto';
+  const { kind, type } = properties.sectorType === 'mixto' ? { kind: 'sector mixto', type: 'Mixto: suelo rural con características urbanas' }
+    : properties.sectorType === 'institucional' ? { kind: 'área institucional', type: 'Área institucional' }
+      : { kind: 'barrio', type: null };
   const commune = communeLabel(properties);
   // "Comuna 6" works as a name inside a sentence; "localidad de Suba" starts in lower case.
   const communeInText = properties.communeName ? commune.charAt(0).toLowerCase() + commune.slice(1) : commune;
   const area = `${numberFormat.format(areaHectares(feature.geometry))} ha`;
   const [latitude, longitude] = center(feature);
   const name = escapeHtml(properties.name);
-  const title = `${properties.name}, ${mixed ? 'sector mixto' : 'barrio'} de ${city.titlePlace} — ${commune} | barrios-colombia`;
+  const title = `${properties.name}, ${kind} de ${city.titlePlace} — ${commune} | barrios-colombia`;
   const description = properties.commune === null
     ? `${properties.name} es un área de ${place}, de unas ${area}, sin ${division.singular} asignada. Consulta su contorno en el mapa.`
     : `${properties.name} es un área de la ${communeInText} de ${place}, de unas ${area}. Consulta su contorno en el mapa y los barrios vecinos de la ${division.singular}.`;
@@ -180,8 +182,8 @@ function neighborhoodPage(city: City, feature: Neighborhood, slugs: Map<string, 
           ${outlineSvg(feature)}
           <dl class="facts">
             <div><dt>Ciudad</dt><dd>${place}</dd></div>
-            <div><dt>${capitalize(division.singular)}</dt><dd>${properties.commune === null ? `Sin asignar. ${city.unassignedNote}` : escapeHtml(properties.communeName ?? commune)}</dd></div>
-${mixed ? '            <div><dt>Tipo de sector</dt><dd>Mixto: suelo rural con características urbanas</dd></div>\n' : ''}            <div><dt>Área aproximada</dt><dd>${area}</dd></div>
+            <div><dt>${capitalize(division.singular)}</dt><dd>${properties.commune === null ? `Sin asignar. ${city.unassignedNote}` : escapeHtml(communeShortLabel(properties))}</dd></div>
+${type ? `            <div><dt>Tipo de sector</dt><dd>${type}</dd></div>\n` : ''}            <div><dt>Área aproximada</dt><dd>${area}</dd></div>
             <div><dt>Centro aproximado</dt><dd>${latitude}, ${longitude}</dd></div>
             <div><dt>Fuente del contorno</dt><dd>${escapeHtml(properties.source || 'Sin especificar')}</dd></div>
           </dl>

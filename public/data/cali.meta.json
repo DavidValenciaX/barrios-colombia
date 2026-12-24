@@ -1,0 +1,32 @@
+{
+  "city": "Cali",
+  "department": "Valle del Cauca",
+  "municipalityCode": "76001",
+  "publisher": "Departamento Administrativo de Planeación de Santiago de Cali (IDESC)",
+  "layerName": "Divipola: Barrios y Sectores",
+  "layerUrl": "https://datos.cali.gov.co/dataset/servicio-wms-barrios-de-cali",
+  "queryUrl": "https://ws-idesc.cali.gov.co/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=dapm%3Apdt_dpa_barrios_sectores&outputFormat=application%2Fjson&srsName=EPSG%3A4326",
+  "metadataUrl": "https://datos.cali.gov.co/api/3/action/package_show?id=servicio-wms-barrios-de-cali",
+  "datasetUpdatedAt": "2026-07-24",
+  "license": "Creative Commons Attribution",
+  "licenseUrl": "http://www.opendefinition.org/licenses/cc-by",
+  "categoryCounts": {
+    "Barrio": 324,
+    "Sector": 18
+  },
+  "retrievedAt": "2026-12-24T20:44:30.789588+00:00",
+  "cartographyDate": null,
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 342,
+  "unassignedCommuneCount": 0,
+  "geometryCounts": {
+    "MultiPolygon": 342
+  },
+  "sha256": "8992f705704433035e32bfab69e59e8535303b2f377196f1413a772cab0de565",
+  "notes": [
+    "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "La división fue adoptada mediante el Acuerdo 0636 de 2026 (Divipola) y cubre el suelo urbano.",
+    "La fuente distingue barrios y sectores; se importan ambos.",
+    "Los nombres se conservan como los escribe la fuente."
+  ]
+}

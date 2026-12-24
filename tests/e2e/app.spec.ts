@@ -395,3 +395,31 @@ test('a far mixed sector can be found, and the whole city view returns to the ne
   await page.getByRole('button', { name: 'Ver todo Bogotá' }).click();
   await expect(quiroga).toBeInViewport();
 });
+
+for (const { city, name, areas, filter, area, division } of [
+  { city: 'cali', name: 'Cali', areas: 342, filter: 'Comuna 3 (15)', area: 'San Antonio', division: 'Comuna 3' },
+  { city: 'medellin', name: 'Medellín', areas: 269, filter: 'Comuna 4 – Aranjuez (17)', area: 'Moravia', division: 'Comuna 4 – Aranjuez' },
+  { city: 'barranquilla', name: 'Barranquilla', areas: 181, filter: 'Riomar (22)', area: 'Las Flores', division: 'Localidad Riomar' },
+]) {
+  test(`${name} can be filtered, searched and opened from its static page, also at 320 px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.goto(`/?ciudad=${city}`);
+    await expect(page.locator('#result-count')).toHaveText(`${areas} áreas disponibles`);
+    await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(areas);
+    await expect(page.locator('.leaflet-control-attribution')).toContainText('CC BY');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    const attribution = await page.locator('.leaflet-control-attribution').boundingBox();
+    const sidebar = await page.locator('.sidebar').boundingBox();
+    expect(attribution!.y + attribution!.height).toBeLessThanOrEqual(sidebar!.y + 1);
+    await page.locator('#commune').selectOption({ label: filter });
+    await page.getByRole('searchbox').fill(area);
+    await page.locator('.result-button').first().click();
+    await expect(page.locator('#selection-name')).toHaveText(area);
+    await expect(page.locator('#selection-commune')).toHaveText(division);
+    await expect(page.locator('.neighborhood-outline[data-selected="true"]')).toBeInViewport();
+    await page.goto(`/${city}/`);
+    await page.getByRole('link', { name: area, exact: true }).click();
+    await page.getByRole('link', { name: `Ver ${area} en el mapa interactivo` }).click();
+    await expect(page.locator('#selection-name')).toHaveText(area);
+  });
+}

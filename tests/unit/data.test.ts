@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
 import type { Polygon } from 'geojson';
-import { BOGOTA, CITIES, cityByCode, cityFromUrl, NEIVA } from '../../src/cities.ts';
-import { areaHectares, communeLabel, formatRetrievedAt, geometryBounds, neighborhoodSlugs, readFilterState, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
+import { BARRANQUILLA, BOGOTA, CALI, CITIES, cityByCode, cityFromUrl, MEDELLIN, NEIVA } from '../../src/cities.ts';
+import { areaHectares, communeLabel, communeShortLabel, formatRetrievedAt, geometryBounds, neighborhoodSlugs, readFilterState, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
 import type { Neighborhood, NeighborhoodCollection } from '../../src/data.ts';
 
 const text = readFileSync(new URL('../../public/data/neiva.geojson', import.meta.url), 'utf8');
@@ -206,6 +206,32 @@ test('the Bogotá snapshot is complete, unchanged and only takes ids of its own 
   assert.equal(names.size, BOGOTA.division.count);
 });
 
+test.each([
+  { city: CALI, areas: 342, unassigned: 0 },
+  { city: MEDELLIN, areas: 269, unassigned: 0 },
+  { city: BARRANQUILLA, areas: 181, unassigned: 8 },
+])('the $city.name snapshot is complete, unchanged and only takes ids of its own city', ({ city, areas, unassigned }) => {
+  const bytes = readFileSync(new URL(`../../public/data/${city.slug}.geojson`, import.meta.url));
+  const metadata = JSON.parse(readFileSync(new URL(`../../public/data/${city.slug}.meta.json`, import.meta.url), 'utf8'));
+  const snapshot = JSON.parse(bytes.toString('utf8')) as NeighborhoodCollection;
+  validateCollection(snapshot, city);
+  assert.equal(snapshot.features.length, areas);
+  assert.equal(metadata.featureCount, areas);
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), metadata.sha256);
+  assert.equal(searchNeighborhoods(snapshot.features, '', 'unassigned').length, unassigned);
+  assert.equal(metadata.unassignedCommuneCount, unassigned);
+  const names = new Map<number, string | null | undefined>();
+  for (const { properties, geometry } of snapshot.features) {
+    assert.ok(properties.id.startsWith(`${city.code}-`));
+    assert.ok(areaHectares(geometry) > 0, properties.name);
+    if (properties.commune === null) continue;
+    if (names.has(properties.commune)) assert.equal(names.get(properties.commune), properties.communeName);
+    names.set(properties.commune, properties.communeName);
+  }
+  assert.equal(names.size, city.division.count);
+  assert.equal(new Set(neighborhoodSlugs(snapshot.features).values()).size, areas);
+});
+
 test('mixed sectors never change the address of a neighborhood already published', () => {
   const urban = bogota.features.filter(({ properties }) => properties.sectorType === 'urbano');
   assert.equal(urban.length, 1000);
@@ -231,7 +257,14 @@ test('each city validates its own coordinates and divisions', () => {
 test('divisions are named in the terms of each city', () => {
   assert.equal(communeLabel({ commune: 11, communeName: 'Suba', municipalityCode: '11001' }), 'Localidad de Suba');
   assert.equal(communeLabel({ commune: null, communeName: null, municipalityCode: '11001' }), 'Localidad sin asignar');
-  assert.throws(() => cityByCode('05001'), /Unknown/);
+  const aranjuez = { commune: 4, communeName: 'Aranjuez', municipalityCode: '05001' };
+  assert.equal(communeLabel(aranjuez), 'Comuna 4 – Aranjuez');
+  assert.equal(communeShortLabel(aranjuez), 'Comuna 4 – Aranjuez');
+  const riomar = { commune: 3, communeName: 'Riomar', municipalityCode: '08001' };
+  assert.equal(communeLabel(riomar), 'Localidad Riomar');
+  assert.equal(communeShortLabel(riomar), 'Riomar');
+  assert.equal(communeShortLabel({ commune: 2, municipalityCode: '76001' }), 'Comuna 2');
+  assert.throws(() => cityByCode('99999'), /Unknown/);
 });
 
 test('a link opens the city of its area, then the one it names, then the first', () => {
@@ -239,6 +272,7 @@ test('a link opens the city of its area, then the one it names, then the first',
   assert.equal(cityOf(''), 'neiva');
   assert.equal(cityOf('?ciudad=bogota'), 'bogota');
   assert.equal(cityOf('?ciudad=atlantida'), 'neiva');
+  assert.equal(cityOf('?barrio=08001-el-prado'), 'barranquilla');
   assert.equal(cityOf('?barrio=11001-001101-x'), 'bogota');
   assert.equal(cityOf('?ciudad=bogota&barrio=41001-25-x'), 'neiva');
   assert.equal(selectedUrl('https://example.org/', BOGOTA, null).search, '?ciudad=bogota');

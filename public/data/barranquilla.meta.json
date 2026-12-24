@@ -1,0 +1,31 @@
+{
+  "city": "Barranquilla",
+  "department": "Atlántico",
+  "municipalityCode": "08001",
+  "publisher": "Alcaldía Distrital de Barranquilla",
+  "layerName": "Barrios de Barranquilla según POT",
+  "layerUrl": "https://www.datos.gov.co/d/qui6-qeux",
+  "queryUrl": "https://www.datos.gov.co/resource/qui6-qeux.geojson?%24limit=5000&%24order=%3Aid",
+  "metadataUrl": "https://www.datos.gov.co/api/views/qui6-qeux.json",
+  "datasetUpdatedAt": "2021-12-30",
+  "license": "Creative Commons Attribution | Share Alike 4.0 International",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/4.0/legalcode",
+  "unnamedOmittedCount": 8,
+  "retrievedAt": "2026-12-24T20:44:31.081915+00:00",
+  "cartographyDate": null,
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 181,
+  "unassignedCommuneCount": 8,
+  "geometryCounts": {
+    "MultiPolygon": 181
+  },
+  "sha256": "439065aca7c0c5f14dba413fa3f8a1c580e8f39ca97f1d8bf3d8e0580bc5e055",
+  "notes": [
+    "Las áreas publicadas no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "Se omiten las áreas que la fuente publica sin nombre.",
+    "La fuente ubica algunas áreas en varias localidades o en ninguna: quedan sin asignar.",
+    "La fuente no trae códigos: los identificadores se forman con el nombre, que no se repite.",
+    "Los nombres se presentan con mayúscula inicial; no se agregan tildes.",
+    "Esta copia adaptada se distribuye con la misma licencia del original."
+  ]
+}

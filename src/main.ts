@@ -1,7 +1,7 @@
 import './style.css';
 import { CITIES, cityFromUrl } from './cities.ts';
 import type { City } from './cities.ts';
-import { areaHectares, capitalize, communeLabel, DataError, formatRetrievedAt, neighborhoodPath, neighborhoodSlugs, readFilterState, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
+import { areaHectares, capitalize, communeLabel, communeShortLabel, DataError, formatRetrievedAt, neighborhoodPath, neighborhoodSlugs, readFilterState, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
 import type { CommuneFilter, DatasetMetadata, FilterState, Neighborhood, NeighborhoodCollection } from './data.ts';
 import { hydrateIcons, icon, neighborhoodThumbnail } from './icons.ts';
 import { createNeighborhoodMap } from './map.ts';
@@ -276,7 +276,7 @@ function fillCommunes() {
   let unassigned = 0;
   for (const { properties } of features) {
     if (properties.commune === null) { unassigned++; continue; }
-    const entry = counts.get(properties.commune) ?? { label: properties.communeName ?? communeLabel(properties), count: 0 };
+    const entry = counts.get(properties.commune) ?? { label: communeShortLabel(properties), count: 0 };
     entry.count++;
     counts.set(properties.commune, entry);
   }
@@ -421,7 +421,7 @@ window.addEventListener('popstate', () => {
   } else if (features.length) applyUrl();
 });
 
-citySelect.replaceChildren(...CITIES.map(({ slug, place }) => new Option(place, slug)));
+citySelect.replaceChildren(...CITIES.map(({ slug, name }) => new Option(name, slug)));
 showCity();
 
 void loadData();

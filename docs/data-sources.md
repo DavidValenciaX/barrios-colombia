@@ -54,6 +54,59 @@ Cambios respecto al original:
 
 Los identificadores usan el código DIVIPOLA (11001), el código catastral de seis dígitos y el nombre. No se usa `OBJECTID`, que no es un código propio de la fuente y puede cambiar.
 
+## Cali: capa principal
+
+- Publicador: Departamento Administrativo de Planeación de Santiago de Cali, a través de la IDESC.
+- [Ficha del conjunto](https://datos.cali.gov.co/dataset/servicio-wms-barrios-de-cali), con licencia [CC BY](https://www.opendefinition.org/licenses/cc-by); la ficha no indica la versión.
+- Servicio WFS `https://ws-idesc.cali.gov.co/geoserver/wfs`, capa `dapm:pdt_dpa_barrios_sectores`.
+
+| Comprobación de la copia del 24 de diciembre de 2026 | Resultado |
+| --- | --- |
+| Registros, todos importados | 342 |
+| Barrios y sectores | 324 y 18 |
+| Comunas | 22, ningún registro sin asignar |
+| Norma de la división | Acuerdo 0636 de 2026 |
+| Última actualización declarada del conjunto | 24 de julio de 2026 |
+
+Los nombres se conservan como los escribe la fuente. Los identificadores usan el código DIVIPOLA (76001), el código de cuatro dígitos del barrio y el nombre. Solo se redondean las coordenadas a seis decimales: el WFS no ofrece la simplificación que se usa en Bogotá y Medellín, por eso la copia pesa 1,5 MB.
+
+## Medellín: capa principal
+
+- Publicador: Departamento Administrativo de Planeación del Distrito de Medellín (GeoMedellín).
+- [Página del conjunto](https://www.medellin.gov.co/geomedellin/datosAbiertos/234) y [ficha en el catálogo geográfico](https://www.medellin.gov.co/giscatalogacion/srv/api/records/61a04bc9-2991-4495-8491-7f18f40a2972), con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
+- [Directorio REST de la capa](https://www.medellin.gov.co/servidormapas/rest/services/ServiciosCiudad/CartografiaBase/MapServer/9).
+
+| Comprobación de la copia del 24 de diciembre de 2026 | Resultado |
+| --- | --- |
+| Registros de la capa completa | 332 |
+| Importados: barrios de las 16 comunas | 269, de ellos 20 institucionales |
+| Excluidos: corregimientos y registros «Sin Nombre» | 63 |
+| Fecha de elaboración de la cartografía | No especificada |
+
+La capa no declara licencia. Se toma la de la ficha del catálogo, que describe el mismo conjunto y también cuenta 332 registros; el importador la vuelve a leer en cada consulta y no la supone si desaparece. La ficha pide citar al Distrito, a GeoMedellín y a la dependencia que proporciona el dato.
+
+Los cinco corregimientos quedan fuera por el mismo criterio que las veredas de Bogotá. Eso excluye también zonas urbanas como las cabeceras de San Antonio de Prado y San Cristóbal. Las áreas institucionales (universidades, parques, la terminal) están en la fuente como barrios con código `Inst`; se distinguen con `sectorType: "institucional"`.
+
+Los contornos se simplifican igual que en Bogotá, con 0,00001 grados: la descarga pasa de unos 12 MB a 1 MB. Los identificadores usan el código DIVIPOLA (05001), el código del barrio y el nombre.
+
+## Barranquilla: capa principal
+
+- Publicador: Alcaldía Distrital de Barranquilla, en datos.gov.co.
+- [Barrios de Barranquilla según POT](https://www.datos.gov.co/d/qui6-qeux), con licencia [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.es).
+
+| Comprobación de la copia del 24 de diciembre de 2026 | Resultado |
+| --- | --- |
+| Registros de la fuente | 189 |
+| Omitidos por no tener nombre | 8 |
+| Importados | 181 |
+| Sin localidad asignada | 8 |
+| Última actualización declarada de los datos | 30 de diciembre de 2021 |
+
+- **Localidades:** se escriben como en la fuente, por ejemplo «Suroriental» y «Norte - Centro Historico». La fuente no las numera; el número de `commune` es interno. Cinco áreas figuran en dos localidades y tres en ninguna: conservan `commune: null`.
+- **Identificadores:** la fuente no trae códigos, así que se forman con el código DIVIPOLA (08001) y el nombre, que no se repite. Si la fuente corrige un nombre, el enlace cambia; si repite uno, el importador se detiene.
+
+Las copias de Medellín y Barranquilla son adaptaciones y se distribuyen con la licencia CC BY-SA 4.0 de sus originales.
+
 ## Validación y límites
 
 Cada importador compara el número descargado con el conteo del servicio. Rechaza respuestas truncadas, geometrías vacías, anillos abiertos, coordenadas no finitas o fuera del entorno de la ciudad e identificadores repetidos. No certifica la topología de los polígonos ni la vigencia normativa.

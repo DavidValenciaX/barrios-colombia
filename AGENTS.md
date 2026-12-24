@@ -4,13 +4,13 @@ Guía para agentes de código. El uso del producto y los datos están en [README
 
 ## Qué es
 
-Buscador de barrios sobre un mapa, con Neiva y Bogotá. Es un sitio estático (Vite, TypeScript y Leaflet, sin framework ni backend) publicado en Cloudflare Pages.
+Buscador de barrios sobre un mapa, con Neiva, Bogotá, Cali, Medellín y Barranquilla. Es un sitio estático (Vite, TypeScript y Leaflet, sin framework ni backend) publicado en Cloudflare Pages.
 
 ## Comandos
 
 | Comando | Para qué |
 | --- | --- |
-| `npm run dev` | Desarrollo; también sirve `/neiva/…`, `/bogota/…` y `/sitemap.xml` |
+| `npm run dev` | Desarrollo; también sirve `/neiva/…`, `/bogota/…`, etc. y `/sitemap.xml` |
 | `npm run build` | `tsc --noEmit` y compilación en `dist/` |
 | `npm test` | Unitarias de TypeScript (Vitest) |
 | `npm test -- tests/unit/map.test.ts` | Un solo archivo |
@@ -26,6 +26,7 @@ Antes de dar un cambio por terminado: `npm run test:coverage`, `npm run build` y
 ```text
 API de la ANSV → scripts/sync_neiva.py  → public/data/neiva.{geojson,meta.json}
 API de IDECA   → scripts/sync_bogota.py → public/data/bogota.{geojson,meta.json}
+Cali, Medellín y Barranquilla → scripts/sync_<ciudad>.py + publish.py → public/data/<ciudad>.…
                                             ├─ navegador: src/main.ts → lista, ficha y mapa
                                             └─ build: vite.config.ts → scripts/seo-pages.ts → HTML y sitemap
 ```
@@ -42,11 +43,13 @@ El barrio seleccionado vive en la URL (`?barrio=<id>`) y la ciudad también (`?c
 ## Reglas del proyecto
 
 - **No inventar datos.** Ni límites, ni comunas, ni tildes. Un registro sin comuna conserva `commune: null` y la interfaz lo dice. Habla de «áreas», no de barrios oficiales certificados.
-- **No editar a mano `public/data/`.** Se regenera con `npm run data:sync` (Neiva) y `npm run data:sync:bogota`, que consultan la API real; el SHA-256 de los metadatos debe coincidir con el GeoJSON.
+- **No editar a mano `public/data/`.** Se regenera con `npm run data:sync` (Neiva) y `npm run data:sync:<ciudad>` (las demás), que consultan la API real; el SHA-256 de los metadatos debe coincidir con el GeoJSON.
 - **Direcciones estables.** Los `id` y los slugs forman enlaces ya compartidos e indexados.
 - **Texto ajeno al DOM con `textContent`**, o con `escapeHtml`/`jsonLd` en las páginas estáticas.
 - **Teselas de OpenStreetMap:** atribución siempre visible, sin precarga ni descarga masiva. Las pruebas nunca las piden.
 - **Localidades de Bogotá:** la fuente no las trae; se calculan por superposición y quedan en `null` si ninguna contiene el 90 % del área. No bajes ese umbral para llenar vacíos.
+- **Barranquilla:** la fuente no trae códigos ni numera las localidades. No cambies el orden de `LOCALITIES`, y revisa los enlaces si cambia un nombre.
+- **Licencias CC BY-SA** (Medellín y Barranquilla): conserva la atribución, los cambios declarados en `source.changes` y la misma licencia.
 - Los importadores solo usan la biblioteca estándar de Python.
 - Accesibilidad: teclado, foco visible, movimiento reducido y pantallas desde 320 px.
 
@@ -71,4 +74,4 @@ El barrio seleccionado vive en la URL (`?barrio=<id>`) y la ciudad también (`?c
 
 - **Actualizar los datos:** revisa los conteos y fechas fijos en `tests/unit/`, `tests/e2e/` y `docs/data-sources.md`, y regenera la imagen social con `npm run og:image`.
 - **Cambiar el dominio:** `SITE_URL` en `scripts/seo-pages.ts`, `public/robots.txt` y las etiquetas de `index.html`.
-- **Agregar una ciudad:** una entrada en `src/cities.ts`, un importador propio en `scripts/` (como `sync_bogota.py`) con sus pruebas y su comando en `package.json`, y los textos de `index.html`, `scripts/og-image.ts` y la documentación. La primera de `CITIES` es la que abre la raíz del sitio: no la cambies.
+- **Agregar una ciudad:** una entrada en `src/cities.ts`, un importador propio en `scripts/` (como `sync_cali.py`, que usa `publish.py`) con sus pruebas y su comando en `package.json`, y los textos de `index.html`, `scripts/og-image.ts` y la documentación. La primera de `CITIES` es la que abre la raíz del sitio: no la cambies.

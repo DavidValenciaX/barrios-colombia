@@ -61,7 +61,7 @@ const html = `<!doctype html>
     <div class="brand"><svg viewBox="0 0 42 42" fill="none"><path d="m3 10 15-6 5 13-9 9-11-4Z" fill="#4f8ad0"/><path d="m23 4 16 6v14l-12-6Z" fill="#2fae93"/><path d="m16 29 9-8 14 7-15 10-14-5Z" fill="#82b8cb"/></svg><span>barrios-colombia<span class="dot">.</span></span></div>
     <h1>Encuentra tu barrio en el mapa</h1>
     <p>Busca por nombre y mira sus límites. Con información pública, gratis.</p>
-    <span class="pill">Disponible: Bogotá y Neiva · Más ciudades pronto</span>
+    <span class="pill">Bogotá · Medellín · Cali · Barranquilla · Neiva</span>
   </div>
 </body></html>`;
 

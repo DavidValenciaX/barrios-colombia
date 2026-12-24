@@ -9,15 +9,15 @@ export interface NeighborhoodProperties {
   municipalityCode: string;
   city: string;
   department: string;
-  /** Number of the commune, or of the "localidad" in Bogotá. */
+  /** Number of the commune or "localidad". Barranquilla's are not numbered by the source: theirs is only internal. */
   commune: number | null;
   /** Only for cities whose divisions are known by name. */
   communeName?: string | null;
   source: string | null;
   approvalReference: string | null;
   sourceId: number | string;
-  /** Only in Bogotá: "mixto" is rural land with urban features. */
-  sectorType?: 'urbano' | 'mixto';
+  /** "mixto" is rural land with urban features (Bogotá); "institucional", a university, a park… (Medellín). */
+  sectorType?: 'urbano' | 'mixto' | 'institucional';
 }
 
 export type Neighborhood = Feature<Polygon | MultiPolygon, NeighborhoodProperties>;
@@ -71,13 +71,21 @@ export function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-/** "Comuna 6", "Localidad de Suba" or "Comuna sin asignar", in the terms of the area's city. */
-export function communeLabel(
-  { commune, communeName, municipalityCode }: Pick<NeighborhoodProperties, 'commune' | 'communeName' | 'municipalityCode'>,
-): string {
-  const division = capitalize(cityByCode(municipalityCode).division.singular);
-  if (commune === null) return `${division} sin asignar`;
-  return communeName ? `${division} de ${communeName}` : `${division} ${commune}`;
+type Division = Pick<NeighborhoodProperties, 'commune' | 'communeName' | 'municipalityCode'>;
+
+/** "Comuna 6", "Comuna 4 – Aranjuez", "Localidad de Suba" or "Comuna sin asignar", in the terms of the area's city. */
+export function communeLabel({ commune, communeName, municipalityCode }: Division): string {
+  const { singular, named } = cityByCode(municipalityCode).division;
+  if (commune === null) return `${capitalize(singular)} sin asignar`;
+  return named && communeName
+    ? named.replace('{number}', String(commune)).replace('{name}', () => communeName)
+    : `${capitalize(singular)} ${commune}`;
+}
+
+/** The division where the context already says what it is: only its name, unless people also use its number. */
+export function communeShortLabel(properties: Division): string {
+  const { named } = cityByCode(properties.municipalityCode).division;
+  return properties.communeName && !named?.includes('{number}') ? properties.communeName : communeLabel(properties);
 }
 
 /** A URL path segment for a name: lower case, without accents, words joined by hyphens. */
