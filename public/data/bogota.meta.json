@@ -1,0 +1,31 @@
+{
+  "city": "Bogotá",
+  "department": "Bogotá, D. C.",
+  "municipalityCode": "11001",
+  "publisher": "Unidad Administrativa Especial de Catastro Distrital (UAECD)",
+  "layerName": "Sector catastral",
+  "layerUrl": "https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/catastro/sectorcatastral/MapServer/0",
+  "queryUrl": "https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/catastro/sectorcatastral/MapServer/0/query?where=SCATIPO%3D0&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID&f=geojson&maxAllowableOffset=0.00001",
+  "localitiesUrl": "https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/ordenamientoterritorial/localidad/MapServer/0/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID&f=geojson",
+  "metadataUrl": "https://datosabiertos.bogota.gov.co/api/3/action/package_show?id=sector-catastral",
+  "retrievedAt": "2026-12-24T19:51:38.886126+00:00",
+  "datasetUpdatedAt": "2026-11-29",
+  "cartographyDate": null,
+  "license": "Creative Commons Attribution 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "coordinateSystem": "WGS84 (EPSG:4326)",
+  "featureCount": 1000,
+  "unassignedCommuneCount": 33,
+  "geometryCounts": {
+    "Polygon": 995,
+    "MultiPolygon": 5
+  },
+  "sha256": "f19467012c4183c6fa1cc4eee93733807642ae249d1ca7228da2690a7508dd1d",
+  "notes": [
+    "Solo se incluyen los sectores catastrales urbanos; las veredas y los sectores mixtos quedan fuera.",
+    "Los sectores catastrales no equivalen a un conteo certificado de barrios oficiales vigentes.",
+    "La API simplifica los contornos con una tolerancia de 0.00001 grados, cerca de un metro.",
+    "La localidad no viene en la capa: se calcula por superposición con la capa oficial de localidades y queda sin asignar si ninguna contiene al menos el 90 % del área.",
+    "Los nombres se presentan con mayúscula inicial; no se agregan tildes."
+  ]
+}

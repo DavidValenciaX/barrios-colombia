@@ -1,6 +1,8 @@
 import './style.css';
-import { areaHectares, communeLabel, DataError, formatRetrievedAt, neighborhoodPath, neighborhoodSlugs, readFilterState, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
-import type { CommuneFilter, DatasetMetadata, FilterState, Neighborhood } from './data.ts';
+import { CITIES, cityFromUrl } from './cities.ts';
+import type { City } from './cities.ts';
+import { areaHectares, capitalize, communeLabel, DataError, formatRetrievedAt, neighborhoodPath, neighborhoodSlugs, readFilterState, searchNeighborhoods, selectedUrl, validateCollection } from './data.ts';
+import type { CommuneFilter, DatasetMetadata, FilterState, Neighborhood, NeighborhoodCollection } from './data.ts';
 import { hydrateIcons, icon, neighborhoodThumbnail } from './icons.ts';
 import { createNeighborhoodMap } from './map.ts';
 
@@ -13,6 +15,7 @@ function el<T extends HTMLElement = HTMLElement>(id: string): T {
 hydrateIcons();
 
 const search = el<HTMLInputElement>('search');
+const citySelect = el<HTMLSelectElement>('city');
 const commune = el<HTMLSelectElement>('commune');
 const results = el<HTMLUListElement>('results');
 const selection = el('selection');
@@ -21,6 +24,11 @@ const sourcesDialog = el<HTMLDialogElement>('sources-dialog');
 const shareDialog = el<HTMLDialogElement>('share-dialog');
 const numberFormat = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 });
 
+interface Dataset { collection: NeighborhoodCollection; metadata: DatasetMetadata | null }
+
+let city = cityFromUrl(window.location.href);
+/** Cities already downloaded in this visit. */
+const datasets = new Map<City, Dataset>();
 let features: Neighborhood[] = [];
 let slugs = new Map<string, string>();
 let filtered: Neighborhood[] = [];
@@ -28,8 +36,11 @@ let selected: Neighborhood | null = null;
 let toastTimer: ReturnType<typeof setTimeout>;
 let saveFiltersTimer: ReturnType<typeof setTimeout> | undefined;
 let loading = false;
+/** Identifies the latest load: an earlier one that finishes late is ignored. */
+let loadId = 0;
 
 const neighborhoodMap = createNeighborhoodMap(
+  city,
   (id) => selectNeighborhood(id, { focus: false }),
   (failed) => { el('tile-error').hidden = !failed; },
 );
@@ -64,7 +75,7 @@ function scheduleSaveFilters() {
  * keeps the filters it already stored, so going back returns to it exactly as it was.
  */
 function updateUrl(id: string | null, replace = false) {
-  const url = selectedUrl(window.location.href, id);
+  const url = selectedUrl(window.location.href, city, id);
   clearTimeout(saveFiltersTimer);
   saveFiltersTimer = undefined;
   if (replace || url.href === window.location.href) window.history.replaceState(filterState(), '', url);
@@ -79,14 +90,14 @@ function renderResults() {
     button.type = 'button';
     button.className = 'result-button';
     button.dataset.id = feature.properties.id;
-    button.setAttribute('aria-label', `${feature.properties.name}, ${communeLabel(feature.properties.commune)}. Mostrar contorno`);
+    button.setAttribute('aria-label', `${feature.properties.name}, ${communeLabel(feature.properties)}. Mostrar contorno`);
     button.append(neighborhoodThumbnail(feature));
     const text = document.createElement('span');
     text.className = 'result-text';
     const name = document.createElement('strong');
     name.textContent = feature.properties.name;
     const subtitle = document.createElement('span');
-    subtitle.textContent = communeLabel(feature.properties.commune);
+    subtitle.textContent = communeLabel(feature.properties);
     text.append(name, subtitle);
     const arrow = document.createElement('span');
     arrow.className = 'result-arrow icon';
@@ -113,17 +124,17 @@ function render() {
   el('map-tip').hidden = Boolean(selected) || activeFilter;
   renderResults();
   neighborhoodMap.setVisible(filtered, selected?.properties.id || null);
-  document.title = selected ? `${selected.properties.name} | barrios-colombia` : 'barrios-colombia — Encuentra tu lugar en Neiva';
+  document.title = selected ? `${selected.properties.name} | barrios-colombia` : `barrios-colombia — Encuentra tu lugar en ${city.name}`;
   if (selected) {
     const properties = selected.properties;
     el('selection-name').textContent = properties.name;
-    el('selection-commune').textContent = communeLabel(properties.commune);
+    el('selection-commune').textContent = communeLabel(properties);
     el('selection-area').textContent = `${numberFormat.format(areaHectares(selected.geometry))} ha`;
     el('selection-source').textContent = properties.source || 'Sin especificar';
     el('selection-quality').hidden = properties.commune !== null;
     el<HTMLButtonElement>('share').setAttribute('aria-label', `Copiar enlace de ${properties.name}`);
     const pageLink = el<HTMLAnchorElement>('selection-page');
-    pageLink.href = `${import.meta.env.BASE_URL}${neighborhoodPath(slugs.get(properties.id)!)}`;
+    pageLink.href = `${import.meta.env.BASE_URL}${neighborhoodPath(city, slugs.get(properties.id)!)}`;
     pageLink.setAttribute('aria-label', `Ver la ficha de ${properties.name}`);
   }
 }
@@ -191,16 +202,106 @@ async function fetchJson(path: string): Promise<unknown> {
   }
 }
 
+/** Writes the texts that depend on the city, marked in the page with data-city-text. */
+function showCity() {
+  const { division, source } = city;
+  const texts: Record<string, string> = {
+    name: city.name,
+    place: city.place,
+    region: city.region,
+    search: `Buscar un barrio de ${city.name}`,
+    division: capitalize(division.singular),
+    list: `Lista de barrios de ${city.name}`,
+    unassigned: city.unassignedNote,
+    empty: `Prueba con una parte del nombre o cambia la ${division.singular}. La fuente puede no incluir todos los sectores.`,
+    layer: source.layerName,
+    source: source.description,
+    note: source.note,
+  };
+  for (const node of document.querySelectorAll<HTMLElement>('[data-city-text]')) {
+    node.textContent = texts[node.dataset.cityText!];
+  }
+  citySelect.value = city.slug;
+  search.placeholder = city.searchExample;
+  el('map-section').setAttribute('aria-label', `Mapa de los barrios de ${city.name}`);
+  for (const attribute of ['aria-label', 'title']) el('reset-map').setAttribute(attribute, `Ver todo ${city.name}`);
+  el<HTMLAnchorElement>('city-page').href = `${import.meta.env.BASE_URL}${city.slug}/`;
+  el<HTMLAnchorElement>('source-link').href = source.layerUrl;
+  const licenseLink = el<HTMLAnchorElement>('source-license-link');
+  licenseLink.hidden = !source.licenseUrl;
+  if (source.licenseUrl) licenseLink.href = source.licenseUrl;
+}
+
+/** Leaves no area usable while there is no data for the current city. */
+function clearData() {
+  features = [];
+  filtered = [];
+  selected = null;
+  neighborhoodMap.setVisible([], null);
+  el('results-section').hidden = false;
+  selection.hidden = true;
+  results.replaceChildren();
+}
+
+/** Replaces the city on screen with the one the address already points to. */
+function openCity(next: City) {
+  city = next;
+  loading = false;
+  clearData();
+  showCity();
+  neighborhoodMap.setCity(city);
+  void loadData();
+}
+
+function changeCity(next: City) {
+  // The entry left behind keeps its city and filters, so Back returns to it.
+  saveFilters();
+  search.value = '';
+  commune.value = 'all';
+  window.history.pushState(filterState(), '', selectedUrl(window.location.href, next, null));
+  openCity(next);
+}
+
+async function fetchDataset({ slug }: City): Promise<{ collection: unknown; metadata: DatasetMetadata | null }> {
+  const [collection, metadata] = await Promise.all([
+    fetchJson(`data/${slug}.geojson`), fetchJson(`data/${slug}.meta.json`).catch(() => null),
+  ]);
+  return { collection, metadata: metadata as DatasetMetadata | null };
+}
+
+/** Lists the divisions that have areas: by number, or by name when the city names them. */
+function fillCommunes() {
+  const { singular, plural } = city.division;
+  const counts = new Map<number, { label: string; count: number }>();
+  let unassigned = 0;
+  for (const { properties } of features) {
+    if (properties.commune === null) { unassigned++; continue; }
+    const entry = counts.get(properties.commune) ?? { label: properties.communeName ?? communeLabel(properties), count: 0 };
+    entry.count++;
+    counts.set(properties.commune, entry);
+  }
+  commune.replaceChildren(new Option(`Todas las ${plural}`, 'all'));
+  const collator = new Intl.Collator('es', { numeric: true });
+  for (const [number, { label, count }] of [...counts].sort(([, a], [, b]) => collator.compare(a.label, b.label))) {
+    commune.add(new Option(`${label} (${count})`, String(number)));
+  }
+  if (unassigned) commune.add(new Option(`Sin ${singular} asignada (${unassigned})`, 'unassigned'));
+}
+
 function showMetadata(metadata: DatasetMetadata | null) {
-  el('source-count').textContent = `${features.length} áreas; ${features.filter((f) => f.properties.commune === null).length} sin comuna asignada`;
-  const retrievedAt = formatRetrievedAt(metadata?.retrievedAt);
-  if (retrievedAt) el('source-date').textContent = retrievedAt;
+  el('source-count').textContent = `${features.length} áreas; ${features.filter((f) => f.properties.commune === null).length} sin ${city.division.singular} asignada`;
+  el('source-date').textContent = formatRetrievedAt(metadata?.retrievedAt) ?? 'Sin fecha disponible';
+  // A date without time is read at noon, so the time zone cannot move it to the day before.
+  const updatedAt = formatRetrievedAt(metadata?.datasetUpdatedAt && `${metadata.datasetUpdatedAt}T12:00:00Z`);
+  el('source-cartography').textContent = `No especificada por la fuente${updatedAt ? `; conjunto actualizado el ${updatedAt}` : ''}`;
   el('source-license').textContent = metadata?.license || 'No especificada en los metadatos';
 }
 
 async function loadData() {
   if (loading) return;
   loading = true;
+  const id = ++loadId;
+  const target = city;
   search.disabled = true;
   commune.disabled = true;
   el('loading-error').hidden = true;
@@ -208,50 +309,41 @@ async function loadData() {
   el('result-count').textContent = 'Cargando barrios…';
   results.setAttribute('aria-busy', 'true');
   try {
-    const [collection, rawMetadata] = await Promise.all([
-      fetchJson('data/neiva.geojson'), fetchJson('data/neiva.meta.json').catch(() => null),
-    ]);
-    validateCollection(collection);
-    const metadata = rawMetadata as DatasetMetadata | null;
+    const { collection, metadata } = datasets.get(target) ?? await fetchDataset(target);
+    if (id !== loadId) return;
+    validateCollection(collection, target);
     if (metadata && metadata.featureCount !== collection.features.length) {
       throw new DataError('Los datos y su ficha de procedencia no corresponden a la misma versión.');
     }
+    datasets.set(target, { collection, metadata });
     features = collection.features;
     slugs = neighborhoodSlugs(features);
-    commune.replaceChildren(new Option('Todas las comunas', 'all'));
-    for (let i = 1; i <= 10; i++) {
-      const count = features.filter(({ properties }) => properties.commune === i).length;
-      if (count) commune.add(new Option(`Comuna ${i} (${count})`, String(i)));
-    }
-    const unassigned = features.filter(({ properties }) => properties.commune === null).length;
-    if (unassigned) commune.add(new Option(`Sin comuna asignada (${unassigned})`, 'unassigned'));
+    fillCommunes();
     neighborhoodMap.setData(collection);
     showMetadata(metadata);
     applyUrl();
   } catch (error) {
+    if (id !== loadId) return;
     // Never leave half-loaded data usable next to the error message.
-    features = [];
-    filtered = [];
-    selected = null;
-    neighborhoodMap.setVisible([], null);
-    el('results-section').hidden = false;
-    selection.hidden = true;
-    results.replaceChildren();
+    clearData();
     el('loading-error').hidden = false;
     el('result-count').textContent = 'Datos no disponibles';
     el('loading-error-message').textContent = error instanceof DataError
       ? `La copia de barrios no es válida: ${error.message}`
-      : 'No pudimos leer la copia de barrios de Neiva. Revisa tu conexión y vuelve a intentarlo.';
+      : `No pudimos leer la copia de barrios de ${target.name}. Revisa tu conexión y vuelve a intentarlo.`;
   } finally {
-    loading = false;
-    search.disabled = features.length === 0;
-    commune.disabled = features.length === 0;
-    results.removeAttribute('aria-busy');
+    if (id === loadId) {
+      loading = false;
+      search.disabled = features.length === 0;
+      commune.disabled = features.length === 0;
+      results.removeAttribute('aria-busy');
+    }
   }
 }
 
 search.addEventListener('input', filtersChanged);
 commune.addEventListener('change', filtersChanged);
+citySelect.addEventListener('change', () => changeCity(CITIES.find(({ slug }) => slug === citySelect.value)!));
 el('search-form').addEventListener('submit', (event) => {
   event.preventDefault();
   if (filtered[0]) selectNeighborhood(filtered[0].properties.id);
@@ -289,7 +381,7 @@ el('retry-tiles').addEventListener('click', neighborhoodMap.retryTiles);
 el('retry-data').addEventListener('click', () => { void loadData(); });
 el('share').addEventListener('click', async () => {
   if (!selected) return;
-  const url = selectedUrl(window.location.href, selected.properties.id).href;
+  const url = selectedUrl(window.location.href, city, selected.properties.id).href;
   try {
     await navigator.clipboard.writeText(url);
     notify('Enlace copiado. Listo para compartir.');
@@ -321,6 +413,15 @@ document.addEventListener('keydown', (event) => {
     else if (selected) { clearSelection(); render(); neighborhoodMap.fit(); search.focus(); }
   }
 });
-window.addEventListener('popstate', () => { if (features.length) applyUrl(); });
+window.addEventListener('popstate', () => {
+  const next = cityFromUrl(window.location.href);
+  if (next !== city) {
+    clearTimeout(saveFiltersTimer);
+    openCity(next);
+  } else if (features.length) applyUrl();
+});
+
+citySelect.replaceChildren(...CITIES.map(({ slug, place }) => new Option(place, slug)));
+showCity();
 
 void loadData();

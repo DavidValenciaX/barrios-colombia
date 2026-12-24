@@ -2,7 +2,7 @@
 
 ## Concepto
 
-Una herramienta de consulta territorial: el mapa ocupa el espacio principal y la búsqueda siempre está a mano. La personalidad está en los contornos reales de Neiva, sin una portada que retrase la consulta.
+Una herramienta de consulta territorial: el mapa ocupa el espacio principal y la búsqueda siempre está a mano. La personalidad está en los contornos reales de cada ciudad, sin una portada que retrase la consulta.
 
 ## Tokens
 
@@ -24,7 +24,7 @@ Escritorio
 | barrios-colombia    Neiva, Huila       Acerca de    |
 +-------------------+-------------------------------+
 | Buscar barrio     |                               |
-| Filtrar comuna    |          Mapa de Neiva         |
+| Ciudad y comuna   |       Mapa de la ciudad        |
 |                   |                               |
 | Lista / selección |        Contorno seleccionado  |
 |                   |                               |
@@ -37,7 +37,7 @@ Móvil
 |           Mapa            |
 |                           |
 +---------------------------+
-| Buscar + comuna           |
+| Buscar, ciudad y comuna   |
 | Lista / selección         |
 +---------------------------+
 ```

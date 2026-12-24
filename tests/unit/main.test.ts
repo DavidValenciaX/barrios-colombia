@@ -6,11 +6,11 @@ import { makeCollection, makeNeighborhood, square } from './fixtures.ts';
 
 // The map has its own tests; here only the calls it receives matter.
 const mapApi = vi.hoisted(() => ({
-  setData: vi.fn(), setVisible: vi.fn(), fit: vi.fn(), zoomIn: vi.fn(), zoomOut: vi.fn(), retryTiles: vi.fn(),
+  setCity: vi.fn(), setData: vi.fn(), setVisible: vi.fn(), fit: vi.fn(), zoomIn: vi.fn(), zoomOut: vi.fn(), retryTiles: vi.fn(),
 }));
 const mapCallbacks = vi.hoisted(() => ({} as { select: (id: string) => void; tileError: (failed: boolean) => void }));
 vi.mock('../../src/map.ts', () => ({
-  createNeighborhoodMap: (select: (id: string) => void, tileError: (failed: boolean) => void) => {
+  createNeighborhoodMap: (_city: unknown, select: (id: string) => void, tileError: (failed: boolean) => void) => {
     Object.assign(mapCallbacks, { select, tileError });
     return mapApi;
   },
@@ -344,4 +344,91 @@ test('missing markup fails with the name of the element', async () => {
   $('toast').remove();
   $('search').remove();
   await assert.rejects(import('../../src/main.ts'), /Missing interface element: search/);
+});
+
+const suba = makeNeighborhood({ id: '11001-1-rincon', name: 'Rincon', commune: 11, communeName: 'Suba', municipalityCode: '11001' }, square(-74.1, 4.7));
+const bosa = makeNeighborhood({ id: '11001-2-piamonte', name: 'Piamonte', commune: 7, communeName: 'Bosa', municipalityCode: '11001' }, square(-74.2, 4.6));
+const bogotaMetadata = { featureCount: 2, retrievedAt: '2026-12-24T15:00:00Z', datasetUpdatedAt: '2026-11-29', license: 'CC BY 4.0' };
+
+/** Serves both cities; the returned function lets the pending Bogotá download finish. */
+function serveCities({ holdBogota = false } = {}) {
+  let release = () => {};
+  const held = holdBogota ? new Promise<void>((resolve) => { release = resolve; }) : Promise.resolve();
+  const fetchMock = vi.fn(async (url: string) => {
+    const isBogota = url.includes('bogota');
+    if (isBogota) await held;
+    const body = url.endsWith('.geojson') ? (isBogota ? makeCollection(suba, bosa) : collection) : (isBogota ? bogotaMetadata : metadata);
+    return { ok: true, status: 200, json: async () => structuredClone(body) };
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return { fetchMock, release };
+}
+
+function chooseCity(slug: string) {
+  $<HTMLSelectElement>('city').value = slug;
+  $('city').dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+test('choosing another city replaces the areas, the filters and every text about the source', async () => {
+  await start();
+  type('altico');
+  const { fetchMock } = serveCities();
+  chooseCity('bogota');
+  assert.deepEqual(names(), []);
+  await settled();
+  assert.deepEqual(names(), ['Piamonte', 'Rincon']);
+  assert.equal(search().value, '');
+  assert.equal(window.location.search, '?ciudad=bogota');
+  assert.deepEqual([...$<HTMLSelectElement>('commune').options].map((o) => o.text), ['Todas las localidades', 'Bosa (1)', 'Suba (1)']);
+  assert.equal(document.title, 'barrios-colombia — Encuentra tu lugar en Bogotá');
+  assert.equal($('source-count').textContent, '2 áreas; 0 sin localidad asignada');
+  assert.equal($('source-cartography').textContent, 'No especificada por la fuente; conjunto actualizado el 29 de noviembre de 2026');
+  assert.equal($('source-license-link').hidden, false);
+  assert.match($('sources-dialog').textContent!, /Sector catastral/);
+  assert.doesNotMatch($('sources-dialog').textContent!, /ANSV|Neiva/);
+  assert.equal($('reset-map').getAttribute('aria-label'), 'Ver todo Bogotá');
+  assert.equal(mapApi.setCity.mock.lastCall![0].slug, 'bogota');
+
+  button('11001-1-rincon').click();
+  assert.equal($('selection-commune').textContent, 'Localidad de Suba');
+  assert.equal($('selection-page').getAttribute('href'), '/bogota/rincon/');
+  assert.equal(window.location.search, '?ciudad=bogota&barrio=11001-1-rincon');
+
+  // Returning does not download Neiva again.
+  chooseCity('neiva');
+  await settled();
+  assert.equal(names().length, 3);
+  assert.equal(window.location.search, '');
+  assert.equal($('source-license-link').hidden, true);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+test('a link to an area opens its city, and Back to another city restores its filters', async () => {
+  window.history.replaceState(null, '', '/?barrio=11001-2-piamonte');
+  serveCities();
+  await import('../../src/main.ts');
+  await settled();
+  assert.equal($('selection-name').textContent, 'Piamonte');
+  assert.equal($<HTMLSelectElement>('city').value, 'bogota');
+
+  window.history.replaceState({ query: 'tim', commune: '6' }, '', '/');
+  window.dispatchEvent(new Event('popstate'));
+  await settled();
+  assert.equal($<HTMLSelectElement>('city').value, 'neiva');
+  assert.deepEqual(names(), ['Timanco II']);
+  assert.equal($<HTMLSelectElement>('commune').value, '6');
+});
+
+test('a download that finishes after changing the city again is ignored', async () => {
+  await start();
+  const { release } = serveCities({ holdBogota: true });
+  chooseCity('bogota');
+  chooseCity('neiva');
+  await settled();
+  assert.equal(names().length, 3);
+  release();
+  await new Promise((resolve) => { setTimeout(resolve, 0); });
+  assert.equal(names().length, 3);
+  assert.equal($('loading-error').hidden, true);
+  assert.equal(search().disabled, false);
 });

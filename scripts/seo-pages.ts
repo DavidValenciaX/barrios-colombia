@@ -1,9 +1,11 @@
 /**
  * Static pages for search engines, generated at build time from the versioned data copy:
- * one page per area, a page listing every area of Neiva, the sitemap and a 404 page.
+ * one page per area, a page per city listing its areas, the sitemap and a 404 page.
  * The interactive map stays the single-page app at the site root; these pages link to it.
  */
-import { areaHectares, communeLabel, geometryBounds, neighborhoodPath, neighborhoodSlugs } from '../src/data.ts';
+import { CITIES } from '../src/cities.ts';
+import type { City } from '../src/cities.ts';
+import { areaHectares, capitalize, communeLabel, geometryBounds, neighborhoodPath, neighborhoodSlugs } from '../src/data.ts';
 import type { Neighborhood, NeighborhoodCollection } from '../src/data.ts';
 
 export const SITE_URL = 'https://barrios-colombia.pages.dev/';
@@ -17,6 +19,12 @@ export interface SeoMetadata {
   layerName?: string;
   layerUrl?: string;
   retrievedAt?: string;
+}
+
+export interface SeoDataset {
+  city: City;
+  collection: NeighborhoodCollection;
+  metadata: SeoMetadata | null;
 }
 
 export interface SeoFile {
@@ -71,12 +79,14 @@ interface PageOptions {
   description: string;
   path: string;
   siteUrl: string;
+  /** Whose source the footer credits; the 404 page has none. */
+  city?: City;
   body: string;
   structuredData?: unknown[];
   noindex?: boolean;
 }
 
-function page({ title, description, path, siteUrl, body, structuredData = [], noindex }: PageOptions): string {
+function page({ title, description, path, siteUrl, city, body, structuredData = [], noindex }: PageOptions): string {
   const url = absolute(path, siteUrl);
   const image = absolute(OG_IMAGE, siteUrl);
   const meta = noindex
@@ -97,6 +107,11 @@ function page({ title, description, path, siteUrl, body, structuredData = [], no
     <meta name="twitter:image" content="${escapeHtml(image)}" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />`;
+  const license = city?.source.licenseUrl
+    ? ` Los datos se usan con <a href="${escapeHtml(city.source.licenseUrl)}">esta licencia</a>; se adaptaron los nombres y se simplificaron los contornos.` : '';
+  const credit = city ? `
+      <p>Contornos de la capa pública <strong>${escapeHtml(city.source.layerName)}</strong> ${escapeHtml(city.source.description)} Los límites son una referencia y pueden diferir de la delimitación vigente.${license}</p>` : '';
+  const cityLinks = CITIES.map(({ slug, name }) => ` · <a href="/${slug}/">Barrios de ${name}</a>`).join('');
   const scripts = structuredData.map((data) => `\n    <script type="application/ld+json">${jsonLd(data)}</script>`).join('');
   return `<!doctype html>
 <html lang="es">
@@ -120,9 +135,8 @@ function page({ title, description, path, siteUrl, body, structuredData = [], no
     <main>
 ${body}
     </main>
-    <footer class="site-footer">
-      <p>Contornos de la capa pública <strong>Barrios_Neiva</strong> de la Agencia Nacional de Seguridad Vial (ANSV); la mayoría identifica su origen como POT Neiva. Los límites son una referencia y pueden diferir de la delimitación vigente.</p>
-      <p><a href="/">Mapa interactivo</a> · <a href="/neiva/">Barrios de Neiva</a></p>
+    <footer class="site-footer">${credit}
+      <p><a href="/">Mapa interactivo</a>${cityLinks}</p>
     </footer>
   </body>
 </html>
@@ -139,30 +153,33 @@ function breadcrumbs(items: { name: string; path: string }[], siteUrl: string) {
   };
 }
 
-function neighborhoodPage(feature: Neighborhood, slugs: Map<string, string>, neighbors: Neighborhood[], siteUrl: string): SeoFile {
+function neighborhoodPage(city: City, feature: Neighborhood, slugs: Map<string, string>, neighbors: Neighborhood[], siteUrl: string): SeoFile {
   const { properties } = feature;
-  const path = neighborhoodPath(slugs.get(properties.id)!);
-  const commune = communeLabel(properties.commune);
+  const path = neighborhoodPath(city, slugs.get(properties.id)!);
+  const { division, place } = city;
+  const commune = communeLabel(properties);
+  // "Comuna 6" works as a name inside a sentence; "localidad de Suba" starts in lower case.
+  const communeInText = properties.communeName ? commune.charAt(0).toLowerCase() + commune.slice(1) : commune;
   const area = `${numberFormat.format(areaHectares(feature.geometry))} ha`;
   const [latitude, longitude] = center(feature);
   const name = escapeHtml(properties.name);
-  const title = `${properties.name}, barrio de Neiva (Huila) — ${commune} | barrios-colombia`;
+  const title = `${properties.name}, barrio de ${city.titlePlace} — ${commune} | barrios-colombia`;
   const description = properties.commune === null
-    ? `${properties.name} es un área de Neiva, Huila, de unas ${area}, sin comuna asignada en la fuente. Consulta su contorno en el mapa.`
-    : `${properties.name} es un área de la ${commune} de Neiva, Huila, de unas ${area}. Consulta su contorno en el mapa y los barrios vecinos de la comuna.`;
+    ? `${properties.name} es un área de ${place}, de unas ${area}, sin ${division.singular} asignada. Consulta su contorno en el mapa.`
+    : `${properties.name} es un área de la ${communeInText} de ${place}, de unas ${area}. Consulta su contorno en el mapa y los barrios vecinos de la ${division.singular}.`;
   const others = neighbors.filter((other) => other.properties.id !== properties.id);
   const list = others.map((other) =>
-    `          <li><a href="/${neighborhoodPath(slugs.get(other.properties.id)!)}">${escapeHtml(other.properties.name)}</a></li>`).join('\n');
-  const body = `      <nav class="breadcrumbs" aria-label="Ruta de navegación"><a href="/">Inicio</a> <span aria-hidden="true">›</span> <a href="/neiva/">Neiva</a> <span aria-hidden="true">›</span> <span aria-current="page">${name}</span></nav>
+    `          <li><a href="/${neighborhoodPath(city, slugs.get(other.properties.id)!)}">${escapeHtml(other.properties.name)}</a></li>`).join('\n');
+  const body = `      <nav class="breadcrumbs" aria-label="Ruta de navegación"><a href="/">Inicio</a> <span aria-hidden="true">›</span> <a href="/${city.slug}/">${city.name}</a> <span aria-hidden="true">›</span> <span aria-current="page">${name}</span></nav>
       <article class="card">
-        <p class="eyebrow">Neiva, Huila · Colombia</p>
+        <p class="eyebrow">${place} · Colombia</p>
         <h1>${name}</h1>
         <p class="badge">${escapeHtml(commune)}</p>
         <div class="layout">
           ${outlineSvg(feature)}
           <dl class="facts">
-            <div><dt>Ciudad</dt><dd>Neiva, Huila</dd></div>
-            <div><dt>Comuna</dt><dd>${properties.commune === null ? 'Sin asignar en la fuente' : `Comuna ${properties.commune}`}</dd></div>
+            <div><dt>Ciudad</dt><dd>${place}</dd></div>
+            <div><dt>${capitalize(division.singular)}</dt><dd>${properties.commune === null ? `Sin asignar. ${city.unassignedNote}` : escapeHtml(properties.communeName ?? commune)}</dd></div>
             <div><dt>Área aproximada</dt><dd>${area}</dd></div>
             <div><dt>Centro aproximado</dt><dd>${latitude}, ${longitude}</dd></div>
             <div><dt>Fuente del contorno</dt><dd>${escapeHtml(properties.source || 'Sin especificar')}</dd></div>
@@ -171,11 +188,12 @@ function neighborhoodPage(feature: Neighborhood, slugs: Map<string, string>, nei
         <a class="button" href="/?barrio=${encodeURIComponent(properties.id)}">Ver ${name} en el mapa interactivo</a>
       </article>
 ${others.length ? `      <section class="card">
-        <h2>Otros barrios de la ${properties.commune === null ? 'lista sin comuna asignada' : escapeHtml(commune)}</h2>
+        <h2>Otros barrios de la ${properties.commune === null ? `lista sin ${division.singular} asignada` : escapeHtml(communeInText)}</h2>
         <ul class="links">
 ${list}
         </ul>
       </section>` : ''}`;
+  const country = { '@type': 'Country', name: 'Colombia' };
   const structuredData = [
     {
       '@context': 'https://schema.org',
@@ -185,66 +203,85 @@ ${list}
       url: absolute(path, siteUrl),
       geo: { '@type': 'GeoCoordinates', latitude, longitude },
       containedInPlace: {
-        '@type': 'City', name: 'Neiva',
-        containedInPlace: { '@type': 'AdministrativeArea', name: 'Huila', containedInPlace: { '@type': 'Country', name: 'Colombia' } },
+        '@type': 'City', name: city.name,
+        containedInPlace: city.department ? { '@type': 'AdministrativeArea', name: city.department, containedInPlace: country } : country,
       },
     },
-    breadcrumbs([{ name: 'Inicio', path: '' }, { name: 'Neiva', path: 'neiva/' }, { name: properties.name, path }], siteUrl),
+    breadcrumbs([{ name: 'Inicio', path: '' }, { name: city.name, path: `${city.slug}/` }, { name: properties.name, path }], siteUrl),
   ];
-  return { fileName: `${path}index.html`, source: page({ title, description, path, siteUrl, body, structuredData }) };
+  return { fileName: `${path}index.html`, source: page({ title, description, path, siteUrl, city, body, structuredData }) };
 }
 
-function cityPage(groups: [number | null, Neighborhood[]][], slugs: Map<string, string>, total: number, siteUrl: string): SeoFile {
-  const sections = groups.map(([commune, features]) => `      <section class="card" id="${commune === null ? 'sin-comuna' : `comuna-${commune}`}">
-        <h2>${escapeHtml(communeLabel(commune))} <span class="count">${features.length} ${features.length === 1 ? 'área' : 'áreas'}</span></h2>
+function cityPage(city: City, groups: [number | null, Neighborhood[]][], slugs: Map<string, string>, total: number, siteUrl: string): SeoFile {
+  const { division, place } = city;
+  const path = `${city.slug}/`;
+  const sections = groups.map(([commune, features]) => `      <section class="card" id="${commune === null ? `sin-${division.singular}` : `${division.singular}-${commune}`}">
+        <h2>${escapeHtml(communeLabel(features[0].properties))} <span class="count">${features.length} ${features.length === 1 ? 'área' : 'áreas'}</span></h2>
         <ul class="links">
-${features.map((feature) => `          <li><a href="/${neighborhoodPath(slugs.get(feature.properties.id)!)}">${escapeHtml(feature.properties.name)}</a></li>`).join('\n')}
+${features.map((feature) => `          <li><a href="/${neighborhoodPath(city, slugs.get(feature.properties.id)!)}">${escapeHtml(feature.properties.name)}</a></li>`).join('\n')}
         </ul>
       </section>`).join('\n');
-  const body = `      <nav class="breadcrumbs" aria-label="Ruta de navegación"><a href="/">Inicio</a> <span aria-hidden="true">›</span> <span aria-current="page">Neiva</span></nav>
+  const body = `      <nav class="breadcrumbs" aria-label="Ruta de navegación"><a href="/">Inicio</a> <span aria-hidden="true">›</span> <span aria-current="page">${city.name}</span></nav>
       <div class="intro">
-        <p class="eyebrow">Huila · Colombia</p>
-        <h1>Barrios de Neiva por comuna</h1>
+        <p class="eyebrow">${city.region} · Colombia</p>
+        <h1>Barrios de ${city.name} por ${division.singular}</h1>
         <p>${total} áreas con su contorno de referencia. Algunas corresponden a etapas o urbanizaciones de un mismo barrio.</p>
-        <a class="button" href="/">Buscar en el mapa interactivo</a>
+        <a class="button" href="${city === CITIES[0] ? '/' : `/?ciudad=${city.slug}`}">Buscar en el mapa interactivo</a>
       </div>
 ${sections}`;
-  const title = 'Barrios de Neiva, Huila, por comuna | barrios-colombia';
-  const description = `Lista de los ${total} barrios y sectores de Neiva, Huila, organizados por comuna, con el contorno de cada uno en el mapa.`;
-  const structuredData = [breadcrumbs([{ name: 'Inicio', path: '' }, { name: 'Neiva', path: 'neiva/' }], siteUrl)];
-  return { fileName: 'neiva/index.html', source: page({ title, description, path: 'neiva/', siteUrl, body, structuredData }) };
+  const title = `Barrios de ${place}, por ${division.singular} | barrios-colombia`;
+  const description = `Lista de los ${total} barrios y sectores de ${place}, organizados por ${division.singular}, con el contorno de cada uno en el mapa.`;
+  const structuredData = [breadcrumbs([{ name: 'Inicio', path: '' }, { name: city.name, path: `${city.slug}/` }], siteUrl)];
+  return { fileName: `${path}index.html`, source: page({ title, description, path, siteUrl, city, body, structuredData }) };
 }
 
 function notFoundPage(siteUrl: string): SeoFile {
   const body = `      <div class="intro">
         <h1>No encontramos esta página</h1>
         <p>Puede que la dirección esté mal escrita o que ese barrio no esté en esta versión.</p>
-        <a class="button" href="/">Buscar en el mapa</a> <a class="button secondary" href="/neiva/">Ver todos los barrios</a>
+        <a class="button" href="/">Buscar en el mapa</a> ${CITIES.map(({ slug, name }) => `<a class="button secondary" href="/${slug}/">Barrios de ${name}</a>`).join(' ')}
       </div>`;
   return { fileName: '404.html', source: page({ title: 'Página no encontrada | barrios-colombia', description: 'Esta página no existe.', path: '404', siteUrl, body, noindex: true }) };
 }
 
-function sitemap(paths: string[], lastmod: string | null, siteUrl: string): SeoFile {
-  const entries = paths.map((path) => `  <url><loc>${escapeHtml(absolute(path, siteUrl))}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`);
+function sitemap(paths: { path: string; lastmod: string | null }[], siteUrl: string): SeoFile {
+  const entries = paths.map(({ path, lastmod }) => `  <url><loc>${escapeHtml(absolute(path, siteUrl))}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`);
   return {
     fileName: 'sitemap.xml',
     source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`,
   };
 }
 
-/** Every generated file, keyed by its path in the build output. */
-export function buildSeoFiles(collection: NeighborhoodCollection, metadata: SeoMetadata | null, siteUrl = SITE_URL): SeoFile[] {
-  const features = collection.features;
+/** The pages of one city and the entries they add to the sitemap. */
+function buildCity({ city, collection, metadata }: SeoDataset, siteUrl: string) {
+  const { features } = collection;
   const slugs = neighborhoodSlugs(features);
+  const sorted = sortByName(features);
   const byCommune = new Map<number | null, Neighborhood[]>();
-  for (const feature of sortByName(features)) {
-    const key = feature.properties.commune;
-    byCommune.set(key, [...(byCommune.get(key) ?? []), feature]);
+  for (const feature of sorted) {
+    const group = byCommune.get(feature.properties.commune);
+    if (group) group.push(feature);
+    else byCommune.set(feature.properties.commune, [feature]);
   }
   const groups = [...byCommune].sort(([a], [b]) => (a ?? 99) - (b ?? 99));
-  const pages = features.map((feature) => neighborhoodPage(feature, slugs, byCommune.get(feature.properties.commune)!, siteUrl));
+  const files = [
+    cityPage(city, groups, slugs, features.length, siteUrl),
+    ...features.map((feature) => neighborhoodPage(city, feature, slugs, byCommune.get(feature.properties.commune)!, siteUrl)),
+  ];
   const date = metadata?.retrievedAt && !Number.isNaN(new Date(metadata.retrievedAt).getTime())
     ? new Date(metadata.retrievedAt).toISOString().slice(0, 10) : null;
-  const paths = ['', 'neiva/', ...sortByName(features).map((feature) => neighborhoodPath(slugs.get(feature.properties.id)!))];
-  return [cityPage(groups, slugs, features.length, siteUrl), ...pages, notFoundPage(siteUrl), sitemap(paths, date, siteUrl)];
+  const paths = [`${city.slug}/`, ...sorted.map((feature) => neighborhoodPath(city, slugs.get(feature.properties.id)!))];
+  return { files, date, entries: paths.map((path) => ({ path, lastmod: date })) };
+}
+
+/** Every generated file, keyed by its path in the build output. */
+export function buildSeoFiles(datasets: readonly SeoDataset[], siteUrl = SITE_URL): SeoFile[] {
+  const cities = datasets.map((dataset) => buildCity(dataset, siteUrl));
+  // The home page changes whenever any city does.
+  const latest = cities.map(({ date }) => date).filter((date) => date !== null).sort().at(-1) ?? null;
+  return [
+    ...cities.flatMap(({ files }) => files),
+    notFoundPage(siteUrl),
+    sitemap([{ path: '', lastmod: latest }, ...cities.flatMap(({ entries }) => entries)], siteUrl),
+  ];
 }

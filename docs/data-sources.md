@@ -1,6 +1,6 @@
-# Fuentes de Neiva
+# Fuentes de datos
 
-## Capa principal
+## Neiva: capa principal
 
 - Publicador: Agencia Nacional de Seguridad Vial (ANSV).
 - Servicio: `MapaSiniestralidadNeiva`, capa 4, `Barrios_Neiva`.
@@ -26,15 +26,43 @@ Los tres registros sin comuna son La Victoria, Alvaro Uribe Velez y Quintas de S
 
 El importador conserva el nombre original, el identificador de la fuente y la referencia de aprobación cuando están presentes. La presentación adapta mayúsculas y espacios; no inventa acentos ni combina geometrías de etapas distintas. Los identificadores de enlaces incluyen el código DIVIPOLA de Neiva (41001), el identificador de la fuente y el nombre normalizado.
 
+## Bogotá: capa principal
+
+- Publicador: Unidad Administrativa Especial de Catastro Distrital (UAECD), a través de IDECA.
+- [Ficha del conjunto Sector Catastral](https://datosabiertos.bogota.gov.co/dataset/sector-catastral), con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [Directorio REST de la capa](https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/catastro/sectorcatastral/MapServer/0).
+- [Capa de localidades](https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/ordenamientoterritorial/localidad/MapServer/0), de la Secretaría Distrital de Planeación.
+- Consulta: `where=SCATIPO=0`, `outFields=*`, `outSR=4326`, `maxAllowableOffset=0.00001`, `f=geojson`.
+
+| Comprobación de la copia del 24 de diciembre de 2026 | Resultado |
+| --- | --- |
+| Sectores de la capa completa | 1230 |
+| Urbanos, importados | 1000 |
+| Rurales y mixtos, excluidos | 139 y 91 |
+| Polígonos y multipolígonos | 995 y 5 |
+| Sin localidad asignada | 33 |
+| Última actualización declarada del conjunto | 29 de noviembre de 2026 |
+| Fecha de elaboración de la cartografía | No especificada |
+
+La fuente define el sector catastral como la división que «comprende los barrios en el área urbana, las veredas en el área rural, y mixtos en las áreas rurales con características urbanas». Por eso solo se importan los urbanos. Un sector catastral puede diferir del barrio que reconoce su comunidad.
+
+Cambios respecto al original:
+
+- **Contornos:** la API los simplifica con una tolerancia de 0,00001 grados, cerca de un metro. Reduce la copia de unos 3,4 MB de coordenadas a menos de 1 MB. Entre sectores vecinos pueden quedar diferencias de ese orden.
+- **Localidad:** la capa no la incluye. Se mide qué parte de cada sector cae en cada localidad a lo largo de 60 paralelos y se asigna solo si una contiene al menos el 90 %. Los demás conservan `commune: null`.
+- **Nombres:** se adaptan mayúsculas y espacios. No se agregan tildes, tampoco a las localidades. Hay nombres repetidos que corresponden a sectores distintos.
+
+Los identificadores usan el código DIVIPOLA (11001), el código catastral de seis dígitos y el nombre. No se usa `OBJECTID`, que no es un código propio de la fuente y puede cambiar.
+
 ## Validación y límites
 
-El importador compara el número descargado con el conteo del servicio. Rechaza respuestas truncadas, geometrías vacías, anillos abiertos, coordenadas no finitas o fuera del entorno de Neiva e identificadores repetidos. No certifica la topología de los polígonos ni la vigencia normativa.
+Cada importador compara el número descargado con el conteo del servicio. Rechaza respuestas truncadas, geometrías vacías, anillos abiertos, coordenadas no finitas o fuera del entorno de la ciudad e identificadores repetidos. No certifica la topología de los polígonos ni la vigencia normativa.
 
 Las hectáreas se calculan sobre las geometrías WGS84, restando los huecos y sumando los componentes de un multipolígono. Se presentan como aproximadas.
 
-La copia permite desarrollar y revisar la aplicación publicada en el repositorio personal de DavidValenciaX. La licencia de reutilización, la fecha cartográfica y la cobertura siguen pendientes de aclaración con la entidad y Planeación Municipal; los límites se presentan como referencia.
+La copia permite desarrollar y revisar la aplicación publicada en el repositorio personal de DavidValenciaX. En Neiva, la licencia de reutilización, la fecha cartográfica y la cobertura siguen pendientes de aclaración con la entidad y Planeación Municipal; los límites se presentan como referencia.
 
-## Fuentes para contraste
+## Neiva: fuentes para contraste
 
 - [Cartografía municipal](https://www.alcaldianeiva.gov.co/POT/Paginas/Cartografia.aspx).
 - [Mapa de barrios de la comuna 1](https://www.alcaldianeiva.gov.co/POT/CARTOGRAFIA/CAR_25_Barrios_Comuna_1.pdf), cuyo plano indica fecha 29 de diciembre de 2017.

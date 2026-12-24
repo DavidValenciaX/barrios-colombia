@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
 import type { Polygon } from 'geojson';
+import { BOGOTA, CITIES, cityByCode, cityFromUrl, NEIVA } from '../../src/cities.ts';
 import { areaHectares, communeLabel, formatRetrievedAt, geometryBounds, readFilterState, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
 import type { Neighborhood, NeighborhoodCollection } from '../../src/data.ts';
 
@@ -44,7 +45,8 @@ test('a commune filter intersects with the query and identifies unassigned recor
   assert.ok(matches.length > 0);
   assert.ok(matches.every((f) => f.properties.commune === 6));
   assert.equal(searchNeighborhoods(collection.features, '', 'unassigned').length, 3);
-  assert.equal(communeLabel(null), 'Comuna sin asignar');
+  assert.equal(communeLabel({ commune: null, municipalityCode: '41001' }), 'Comuna sin asignar');
+  assert.equal(communeLabel({ commune: 6, municipalityCode: '41001' }), 'Comuna 6');
 });
 
 test('exact names precede prefix and substring matches', () => {
@@ -54,12 +56,12 @@ test('exact names precede prefix and substring matches', () => {
 });
 
 test('shared links preserve the deployment path and unrelated URL parameters', () => {
-  const url = selectedUrl('https://example.org/barrios/?utm_source=test#mapa', '41001-25-barrio');
+  const url = selectedUrl('https://example.org/barrios/?utm_source=test#mapa', NEIVA, '41001-25-barrio');
   assert.equal(url.pathname, '/barrios/');
   assert.equal(url.searchParams.get('utm_source'), 'test');
   assert.equal(url.searchParams.get('barrio'), '41001-25-barrio');
   assert.equal(url.hash, '#mapa');
-  assert.equal(selectedUrl(url.href, null).searchParams.has('barrio'), false);
+  assert.equal(selectedUrl(url.href, NEIVA, null).searchParams.has('barrio'), false);
 });
 
 const square: Polygon = { type: 'Polygon', coordinates: [[[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01], [0, 0]]] };
@@ -178,4 +180,54 @@ test('filters saved in browser history are restored only when they are still val
   for (const state of [null, undefined, {}, 'timanco', []]) {
     assert.deepEqual(readFilterState(state, communes), { query: '', commune: 'all' });
   }
+});
+
+const bogota = JSON.parse(readFileSync(new URL('../../public/data/bogota.geojson', import.meta.url), 'utf8')) as NeighborhoodCollection;
+const bogotaMetadata = JSON.parse(readFileSync(new URL('../../public/data/bogota.meta.json', import.meta.url), 'utf8'));
+
+test('the Bogotá snapshot is complete, unchanged and only takes ids of its own city', () => {
+  validateCollection(bogota, BOGOTA);
+  assert.equal(bogota.features.length, 1000);
+  assert.equal(bogotaMetadata.featureCount, 1000);
+  const bytes = readFileSync(new URL('../../public/data/bogota.geojson', import.meta.url));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), bogotaMetadata.sha256);
+  assert.equal(searchNeighborhoods(bogota.features, '', 'unassigned').length, bogotaMetadata.unassignedCommuneCount);
+  const names = new Map<number, string>();
+  for (const { properties, geometry } of bogota.features) {
+    assert.ok(properties.id.startsWith('11001-'));
+    assert.ok(areaHectares(geometry) > 0, properties.name);
+    // A division has one name, and an area without division has none.
+    assert.equal(properties.commune === null, properties.communeName === null);
+    if (properties.commune !== null) {
+      assert.equal(names.get(properties.commune) ?? properties.communeName, properties.communeName);
+      names.set(properties.commune, properties.communeName!);
+    }
+  }
+  assert.equal(names.size, 19); // Every localidad but Sumapaz, which is rural.
+});
+
+test('each city validates its own coordinates and divisions', () => {
+  assert.throws(() => validateCollection(bogota), /fuera del área de Neiva|comuna/);
+  assert.throws(() => validateCollection(collection, BOGOTA), /fuera del área de Bogotá/);
+  const item = structuredClone(bogota.features[0]);
+  item.properties.commune = 21;
+  assert.throws(() => validateCollection({ type: 'FeatureCollection', features: [item] }, BOGOTA), /localidad/);
+});
+
+test('divisions are named in the terms of each city', () => {
+  assert.equal(communeLabel({ commune: 11, communeName: 'Suba', municipalityCode: '11001' }), 'Localidad de Suba');
+  assert.equal(communeLabel({ commune: null, communeName: null, municipalityCode: '11001' }), 'Localidad sin asignar');
+  assert.throws(() => cityByCode('05001'), /Unknown/);
+});
+
+test('a link opens the city of its area, then the one it names, then the first', () => {
+  const cityOf = (query: string) => cityFromUrl(`https://example.org/${query}`).slug;
+  assert.equal(cityOf(''), 'neiva');
+  assert.equal(cityOf('?ciudad=bogota'), 'bogota');
+  assert.equal(cityOf('?ciudad=atlantida'), 'neiva');
+  assert.equal(cityOf('?barrio=11001-001101-x'), 'bogota');
+  assert.equal(cityOf('?ciudad=bogota&barrio=41001-25-x'), 'neiva');
+  assert.equal(selectedUrl('https://example.org/', BOGOTA, null).search, '?ciudad=bogota');
+  assert.equal(selectedUrl('https://example.org/?ciudad=bogota', NEIVA, null).search, '');
+  assert.equal(new Set(CITIES.map(({ slug }) => slug)).size, CITIES.length);
 });

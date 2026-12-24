@@ -4,18 +4,18 @@ Guía para agentes de código. El uso del producto y los datos están en [README
 
 ## Qué es
 
-Buscador de barrios sobre un mapa, por ahora solo Neiva. Es un sitio estático (Vite, TypeScript y Leaflet, sin framework ni backend) publicado en Cloudflare Pages.
+Buscador de barrios sobre un mapa, con Neiva y Bogotá. Es un sitio estático (Vite, TypeScript y Leaflet, sin framework ni backend) publicado en Cloudflare Pages.
 
 ## Comandos
 
 | Comando | Para qué |
 | --- | --- |
-| `npm run dev` | Desarrollo; también sirve `/neiva/…` y `/sitemap.xml` |
+| `npm run dev` | Desarrollo; también sirve `/neiva/…`, `/bogota/…` y `/sitemap.xml` |
 | `npm run build` | `tsc --noEmit` y compilación en `dist/` |
 | `npm test` | Unitarias de TypeScript (Vitest) |
 | `npm test -- tests/unit/map.test.ts` | Un solo archivo |
 | `npm run test:coverage` | Lo mismo con cobertura y mínimos |
-| `npm run test:data` | Unitarias del importador en Python, sin red |
+| `npm run test:data` | Unitarias de los importadores en Python, sin red |
 | `npm run test:data:coverage` | Con cobertura; requiere `pip install -r requirements-dev.txt` |
 | `npm run test:e2e` | Playwright en escritorio y celular; levanta su propio servidor en el puerto 5173 |
 
@@ -24,27 +24,30 @@ Antes de dar un cambio por terminado: `npm run test:coverage`, `npm run build` y
 ## Cómo funciona
 
 ```text
-API de la ANSV → scripts/sync_neiva.py → public/data/neiva.{geojson,meta.json}
+API de la ANSV → scripts/sync_neiva.py  → public/data/neiva.{geojson,meta.json}
+API de IDECA   → scripts/sync_bogota.py → public/data/bogota.{geojson,meta.json}
                                             ├─ navegador: src/main.ts → lista, ficha y mapa
                                             └─ build: vite.config.ts → scripts/seo-pages.ts → HTML y sitemap
 ```
 
+- `src/cities.ts`: lo que cambia entre ciudades (código, límites, comunas o localidades, textos y fuente). Sin DOM.
 - `src/data.ts`: lógica pura, sin DOM (búsqueda, slugs, áreas, validación, URL). La usan el navegador, el build y los scripts.
 - `src/main.ts`: estado e interfaz. Se ejecuta al importarse y busca por `id` los elementos de `index.html`.
-- `src/map.ts`: único módulo que conoce Leaflet. Devuelve una API pequeña (`setData`, `setVisible`, `fit`, …).
+- `src/map.ts`: único módulo que conoce Leaflet. Devuelve una API pequeña (`setCity`, `setData`, `setVisible`, `fit`, …).
 - `src/icons.ts`: iconos SVG y miniaturas de los contornos.
 - `scripts/seo-pages.ts`: páginas estáticas por barrio, generadas en cada build. No se versionan.
 
-El barrio seleccionado vive en la URL (`?barrio=<id>`); la búsqueda y la comuna, en `history.state`. Elegir un barrio agrega una entrada al historial; escribir solo actualiza la actual, tras 400 ms. Atrás y Adelante dependen de esto: revisa `saveFilters`, `updateUrl` y `applyUrl` juntos.
+El barrio seleccionado vive en la URL (`?barrio=<id>`) y la ciudad también (`?ciudad=bogota`; Neiva se omite). El código DIVIPOLA con que empieza el `id` decide la ciudad aunque falte el parámetro. Cambiar de ciudad agrega una entrada al historial; la búsqueda y la comuna, en `history.state`. Elegir un barrio agrega una entrada al historial; escribir solo actualiza la actual, tras 400 ms. Atrás y Adelante dependen de esto: revisa `saveFilters`, `updateUrl` y `applyUrl` juntos.
 
 ## Reglas del proyecto
 
 - **No inventar datos.** Ni límites, ni comunas, ni tildes. Un registro sin comuna conserva `commune: null` y la interfaz lo dice. Habla de «áreas», no de barrios oficiales certificados.
-- **No editar a mano `public/data/`.** Se regenera con `npm run data:sync`, que consulta la API real; el SHA-256 de los metadatos debe coincidir con el GeoJSON.
+- **No editar a mano `public/data/`.** Se regenera con `npm run data:sync` (Neiva) y `npm run data:sync:bogota`, que consultan la API real; el SHA-256 de los metadatos debe coincidir con el GeoJSON.
 - **Direcciones estables.** Los `id` y los slugs forman enlaces ya compartidos e indexados.
 - **Texto ajeno al DOM con `textContent`**, o con `escapeHtml`/`jsonLd` en las páginas estáticas.
 - **Teselas de OpenStreetMap:** atribución siempre visible, sin precarga ni descarga masiva. Las pruebas nunca las piden.
-- El importador solo usa la biblioteca estándar de Python.
+- **Localidades de Bogotá:** la fuente no las trae; se calculan por superposición y quedan en `null` si ninguna contiene el 90 % del área. No bajes ese umbral para llenar vacíos.
+- Los importadores solo usan la biblioteca estándar de Python.
 - Accesibilidad: teclado, foco visible, movimiento reducido y pantallas desde 320 px.
 
 ## Convenciones
@@ -68,4 +71,4 @@ El barrio seleccionado vive en la URL (`?barrio=<id>`); la búsqueda y la comuna
 
 - **Actualizar los datos:** revisa los conteos y fechas fijos en `tests/unit/`, `tests/e2e/` y `docs/data-sources.md`, y regenera la imagen social con `npm run og:image`.
 - **Cambiar el dominio:** `SITE_URL` en `scripts/seo-pages.ts`, `public/robots.txt` y las etiquetas de `index.html`.
-- **Agregar una ciudad:** Neiva está fija en los límites de coordenadas y las comunas (1 a 10) de `src/data.ts` y `scripts/sync_neiva.py`, en las rutas de `src/main.ts` y `vite.config.ts`, y en los textos de `scripts/seo-pages.ts`.
+- **Agregar una ciudad:** una entrada en `src/cities.ts`, un importador propio en `scripts/` (como `sync_bogota.py`) con sus pruebas y su comando en `package.json`, y los textos de `index.html`, `scripts/og-image.ts` y la documentación. La primera de `CITIES` es la que abre la raíz del sitio: no la cambies.

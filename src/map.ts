@@ -1,20 +1,24 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import type { City } from './cities.ts';
 import { geometryBounds } from './data.ts';
 import type { Neighborhood, NeighborhoodCollection } from './data.ts';
 
 const normalStyle: L.PathOptions = { color: '#245b9c', weight: 1, opacity: 0.7, fillColor: '#5489ae', fillOpacity: 0.1 };
 const selectedStyle: L.PathOptions = { color: '#126b59', weight: 3, opacity: 1, fillColor: '#37a88b', fillOpacity: 0.3 };
 
-export function createNeighborhoodMap(onSelect: (id: string) => void, onTileError: (failed: boolean) => void) {
+export function createNeighborhoodMap(
+  initialCity: City, onSelect: (id: string) => void, onTileError: (failed: boolean) => void,
+) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const animate = !reducedMotion.matches;
   const map = L.map('map', {
-    zoomControl: false, minZoom: 10, maxZoom: 19, zoomSnap: 0.5,
+    zoomControl: false, minZoom: 9, maxZoom: 19, zoomSnap: 0.5,
     zoomAnimation: animate, fadeAnimation: animate, markerZoomAnimation: animate,
-  })
-    .setView([2.935, -75.278], 13);
+  });
   map.attributionControl.setPrefix(false);
+  // The view is set before adding the tiles, so none is requested for another city.
+  map.setView(initialCity.map.center, initialCity.map.zoom);
   const tiles = L.tileLayer(import.meta.env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: import.meta.env.VITE_TILE_ATTRIBUTION
@@ -27,12 +31,21 @@ export function createNeighborhoodMap(onSelect: (id: string) => void, onTileErro
   tiles.on('loading', () => { tileFailed = false; });
   tiles.on('tileerror', () => { tileFailed = true; onTileError(true); });
   tiles.on('load', () => { if (!tileFailed) onTileError(false); });
-  map.attributionControl.addAttribution('Contornos: <a href="https://srvansvargweb.ansv.gov.co/server/rest/services/Hosted/MapaSiniestralidadNeiva/FeatureServer/4" target="_blank" rel="noopener noreferrer">ANSV / POT Neiva</a>');
+  let outlineAttribution = '';
 
   const visible = L.featureGroup().addTo(map);
   const layers = new Map<string, L.Path>();
   let selectedId: string | null = null;
   let allBounds: L.LatLngBounds | null = null;
+
+  /** Moves to a city and credits its source. Its outlines arrive later, with setData. */
+  function setCity({ map: view, source }: City) {
+    map.attributionControl.removeAttribution(outlineAttribution);
+    outlineAttribution = `Contornos: <a href="${source.layerUrl}" target="_blank" rel="noopener noreferrer">${source.attribution}</a>`;
+    map.attributionControl.addAttribution(outlineAttribution);
+    map.setView(view.center, view.zoom, { animate: false });
+  }
+  setCity(initialCity);
 
   function setData(collection: NeighborhoodCollection) {
     visible.clearLayers();
@@ -87,7 +100,7 @@ export function createNeighborhoodMap(onSelect: (id: string) => void, onTileErro
   resizeObserver.observe(map.getContainer());
 
   return {
-    setData, setVisible, fit,
+    setCity, setData, setVisible, fit,
     zoomIn: () => map.zoomIn(),
     zoomOut: () => map.zoomOut(),
     retryTiles: () => { onTileError(false); tiles.redraw(); },

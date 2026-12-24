@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import L from 'leaflet';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { BOGOTA, NEIVA } from '../../src/cities.ts';
 import { createNeighborhoodMap } from '../../src/map.ts';
 import { makeCollection, makeNeighborhood, square } from './fixtures.ts';
 
@@ -16,7 +17,7 @@ function setup({ reducedMotion = true } = {}) {
   const createOutlines = vi.spyOn(L, 'geoJSON');
   const onSelect = vi.fn();
   const onTileError = vi.fn();
-  const api = createNeighborhoodMap(onSelect, onTileError);
+  const api = createNeighborhoodMap(NEIVA, onSelect, onTileError);
   const map = createMap.mock.results[0].value as L.Map;
   const tiles = createTiles.mock.results[0].value as L.TileLayer;
   const outline = (id: string) => (createOutlines.mock.results.at(-1)!.value as L.GeoJSON).getLayers()
@@ -40,6 +41,16 @@ test('keeps the attribution of the base map and of the outlines visible', () => 
   const text = document.querySelector('.leaflet-control-attribution')!.textContent!;
   assert.match(text, /OpenStreetMap/);
   assert.match(text, /ANSV \/ POT Neiva/);
+});
+
+test('changing the city moves the map and credits only its source', () => {
+  const { api, map } = setup();
+  api.setCity(BOGOTA);
+  const text = document.querySelector('.leaflet-control-attribution')!.textContent!;
+  assert.match(text, /OpenStreetMap/);
+  assert.match(text, /UAECD.*CC BY 4\.0/);
+  assert.doesNotMatch(text, /ANSV/);
+  assert.ok(map.getBounds().contains(BOGOTA.map.center));
 });
 
 test('animations follow the reduced motion preference', () => {

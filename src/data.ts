@@ -1,4 +1,6 @@
 import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
+import { CITIES, cityByCode, NEIVA } from './cities.ts';
+import type { City } from './cities.ts';
 
 export interface NeighborhoodProperties {
   id: string;
@@ -7,10 +9,13 @@ export interface NeighborhoodProperties {
   municipalityCode: string;
   city: string;
   department: string;
+  /** Number of the commune, or of the "localidad" in Bogotá. */
   commune: number | null;
+  /** Only for cities whose divisions are known by name. */
+  communeName?: string | null;
   source: string | null;
   approvalReference: string | null;
-  sourceId: number;
+  sourceId: number | string;
 }
 
 export type Neighborhood = Feature<Polygon | MultiPolygon, NeighborhoodProperties>;
@@ -23,6 +28,8 @@ export interface DatasetMetadata {
   layerUrl: string;
   retrievedAt: string;
   cartographyDate: string | null;
+  /** Last update of the dataset its publisher declares; not the date of the cartography. */
+  datasetUpdatedAt?: string | null;
   license: string | null;
   featureCount: number;
   unassignedCommuneCount: number;
@@ -58,8 +65,17 @@ export function searchNeighborhoods(
   });
 }
 
-export function communeLabel(commune: number | null): string {
-  return commune === null ? 'Comuna sin asignar' : `Comuna ${commune}`;
+export function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+/** "Comuna 6", "Localidad de Suba" or "Comuna sin asignar", in the terms of the area's city. */
+export function communeLabel(
+  { commune, communeName, municipalityCode }: Pick<NeighborhoodProperties, 'commune' | 'communeName' | 'municipalityCode'>,
+): string {
+  const division = capitalize(cityByCode(municipalityCode).division.singular);
+  if (commune === null) return `${division} sin asignar`;
+  return communeName ? `${division} de ${communeName}` : `${division} ${commune}`;
 }
 
 /** A URL path segment for a name: lower case, without accents, words joined by hyphens. */
@@ -84,12 +100,15 @@ export function neighborhoodSlugs(features: readonly Neighborhood[]): Map<string
 }
 
 /** The path of an area's static page, relative to the site root. */
-export function neighborhoodPath(slug: string): string {
-  return `neiva/${slug}/`;
+export function neighborhoodPath(city: City, slug: string): string {
+  return `${city.slug}/${slug}/`;
 }
 
-export function selectedUrl(currentUrl: string, id: string | null): URL {
+/** The default city is left out, so its links stay as they were before there were others. */
+export function selectedUrl(currentUrl: string, city: City, id: string | null): URL {
   const url = new URL(currentUrl);
+  if (city === CITIES[0]) url.searchParams.delete('ciudad');
+  else url.searchParams.set('ciudad', city.slug);
   if (id) url.searchParams.set('barrio', id);
   else url.searchParams.delete('barrio');
   return url;
@@ -149,8 +168,9 @@ export function geometryBounds(geometry: Polygon | MultiPolygon): [[number, numb
   return [[south, west], [north, east]];
 }
 
-export function validateCollection(value: unknown): asserts value is NeighborhoodCollection {
+export function validateCollection(value: unknown, city: City = NEIVA): asserts value is NeighborhoodCollection {
   const data = value as NeighborhoodCollection | null;
+  const [west, south, east, north] = city.bounds;
   if (!data || data.type !== 'FeatureCollection' || !Array.isArray(data.features) || !data.features.length) {
     throw new DataError('El archivo de barrios está vacío o tiene un formato inválido.');
   }
@@ -164,8 +184,8 @@ export function validateCollection(value: unknown): asserts value is Neighborhoo
       throw new DataError('Hay un barrio sin nombre, con identificador repetido o sin contorno.');
     }
     if (properties.commune !== null && (!Number.isInteger(properties.commune)
-      || properties.commune < 1 || properties.commune > 10)) {
-      throw new DataError('La comuna de un barrio no es válida.');
+      || properties.commune < 1 || properties.commune > city.division.count)) {
+      throw new DataError(`La ${city.division.singular} de un barrio no es válida.`);
     }
     const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates;
     if (!Array.isArray(polygons) || !polygons.length) throw new DataError('Hay un contorno vacío.');
@@ -177,8 +197,8 @@ export function validateCollection(value: unknown): asserts value is Neighborhoo
         for (const position of ring) {
           if (!Array.isArray(position) || position.length < 2
             || !Number.isFinite(position[0]) || !Number.isFinite(position[1])
-            || position[0] < -75.7 || position[0] > -74.9 || position[1] < 2.6 || position[1] > 3.4) {
-            throw new DataError('Hay coordenadas fuera del área de Neiva.');
+            || position[0] < west || position[0] > east || position[1] < south || position[1] > north) {
+            throw new DataError(`Hay coordenadas fuera del área de ${city.name}.`);
           }
         }
         if (ring[0][0] !== ring.at(-1)![0] || ring[0][1] !== ring.at(-1)![1]) {

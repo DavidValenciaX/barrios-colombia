@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
+import { BOGOTA, NEIVA } from '../../src/cities.ts';
 import { neighborhoodSlugs, slugify } from '../../src/data.ts';
 import type { NeighborhoodCollection } from '../../src/data.ts';
 import { buildSeoFiles } from '../../scripts/seo-pages.ts';
@@ -8,7 +9,7 @@ import { makeCollection, makeNeighborhood } from './fixtures.ts';
 
 const collection = JSON.parse(readFileSync(new URL('../../public/data/neiva.geojson', import.meta.url), 'utf8')) as NeighborhoodCollection;
 const metadata = JSON.parse(readFileSync(new URL('../../public/data/neiva.meta.json', import.meta.url), 'utf8'));
-const files = buildSeoFiles(collection, metadata, 'https://example.test/');
+const files = buildSeoFiles([{ city: NEIVA, collection, metadata }], 'https://example.test/');
 const byName = new Map(files.map((file) => [file.fileName, file.source]));
 
 test('slugs drop accents and punctuation and stay unique', () => {
@@ -52,7 +53,7 @@ test('names are escaped in markup and the 404 page is not indexed', () => {
 
 test('the sitemap leaves out the date when the metadata has no valid one', () => {
   for (const meta of [null, {}, { retrievedAt: 'no es fecha' }]) {
-    const sitemap = buildSeoFiles(collection, meta).find(({ fileName }) => fileName === 'sitemap.xml')!.source;
+    const sitemap = buildSeoFiles([{ city: NEIVA, collection, metadata: meta }]).find(({ fileName }) => fileName === 'sitemap.xml')!.source;
     assert.match(sitemap, /<loc>https:\/\/barrios-colombia\.pages\.dev\/neiva\/el-penon\/<\/loc><\/url>/);
     assert.doesNotMatch(sitemap, /lastmod/);
   }
@@ -60,12 +61,36 @@ test('the sitemap leaves out the date when the metadata has no valid one', () =>
 
 test('an area alone, without commune or source, states it and lists no neighbors', () => {
   const lone = makeNeighborhood({ id: 'x', name: 'A </script><b>', commune: null, source: null });
-  const pages = new Map(buildSeoFiles(makeCollection(lone), null).map((file) => [file.fileName, file.source]));
+  const pages = new Map(buildSeoFiles([{ city: NEIVA, collection: makeCollection(lone), metadata: null }]).map((file) => [file.fileName, file.source]));
   const html = pages.get('neiva/a-script-b/index.html')!;
-  assert.match(html, /Sin asignar en la fuente/);
+  assert.match(html, /Sin asignar\. La fuente no asigna una comuna/);
   assert.match(html, /<dd>Sin especificar<\/dd>/);
   assert.doesNotMatch(html, /Otros barrios/);
   // Neither the markup nor the structured data can be broken by a name.
   assert.doesNotMatch(html, /<b>/);
   assert.match(pages.get('neiva/index.html')!, /id="sin-comuna"[\s\S]*1 área</);
+});
+
+test('each city has its own pages, source and words, and the home page takes the latest date', () => {
+  const area = (id: string, name: string, commune: number | null) => makeNeighborhood({
+    id, name, commune, communeName: commune === null ? null : 'Suba', municipalityCode: '11001', sourceId: id,
+  });
+  const pages = new Map(buildSeoFiles([
+    { city: NEIVA, collection: makeCollection(makeNeighborhood()), metadata: { retrievedAt: '2026-01-02T00:00:00Z' } },
+    { city: BOGOTA, collection: makeCollection(area('1', 'Altico', 11), area('2', 'Rincon', 11), area('3', 'Sena', null)), metadata: { retrievedAt: '2026-03-04T00:00:00Z' } },
+  ], 'https://example.test/').map((file) => [file.fileName, file.source]));
+  const html = pages.get('bogota/altico/index.html')!;
+  assert.match(html, /<title>Altico, barrio de Bogotá — Localidad de Suba \|/);
+  assert.match(html, /área de la localidad de Suba de Bogotá, D\. C\./);
+  assert.match(html, /<dt>Localidad<\/dt><dd>Suba<\/dd>/);
+  assert.match(html, /Otros barrios de la localidad de Suba[\s\S]*href="\/bogota\/rincon\/"/);
+  assert.match(html, /creativecommons\.org\/licenses\/by\/4\.0/);
+  assert.doesNotMatch(html, /Huila|ANSV|[Cc]omuna/);
+  const place = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1]);
+  assert.equal(place.containedInPlace.containedInPlace.name, 'Colombia');
+  assert.match(pages.get('bogota/index.html')!, /href="\/\?ciudad=bogota"[\s\S]*id="localidad-11"[\s\S]*id="sin-localidad"/);
+  assert.ok(pages.has('neiva/altico/index.html'));
+  const sitemap = pages.get('sitemap.xml')!;
+  assert.match(sitemap, /<loc>https:\/\/example\.test\/<\/loc><lastmod>2026-03-04</);
+  assert.match(sitemap, /\/neiva\/altico\/<\/loc><lastmod>2026-01-02</);
 });

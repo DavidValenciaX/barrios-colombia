@@ -41,17 +41,17 @@ def slug(value):
 
 
 ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"}
-LOWER_WORDS = {"de", "del", "la", "las", "los", "el", "y"}
+LOWER_WORDS = {"al", "de", "del", "la", "las", "los", "el", "y"}
 
 
-def _display_part(part):
+def _display_part(part, roman):
     # Keeps roman numerals and abbreviations such as E/C, capitalizes each hyphenated piece.
-    if not part or part.upper() in ROMAN or "/" in part:
+    if not part or part.upper() in roman or "/" in part:
         return part.upper()
     return part[0].upper() + part[1:].lower()
 
 
-def display_name(value):
+def display_name(value, roman=ROMAN):
     words = value.strip().split()
     result = []
     for i, word in enumerate(words):
@@ -60,7 +60,7 @@ def display_name(value):
             continue
         # Quotes and parentheses around a word must not hide its first letter or a roman numeral.
         prefix, core, suffix = re.match(r"^(\W*)(.*?)(\W*)$", word).groups()
-        result.append(prefix + "-".join(_display_part(part) for part in core.split("-")) + suffix)
+        result.append(prefix + "-".join(_display_part(part, roman) for part in core.split("-")) + suffix)
     return " ".join(result)
 
 
@@ -73,7 +73,12 @@ def clean_text(value):
     return value.strip() or None if isinstance(value, str) else None
 
 
-def validate_and_round_geometry(geometry):
+# Valid coordinates: west, south, east, north.
+BOUNDS = (-75.7, 2.6, -74.9, 3.4)
+
+
+def validate_and_round_geometry(geometry, bounds=BOUNDS):
+    west, south, east, north = bounds
     if not isinstance(geometry, dict) or geometry.get("type") not in {"Polygon", "MultiPolygon"}:
         raise ValueError("Only Polygon and MultiPolygon geometries can be imported.")
     polygons = [geometry["coordinates"]] if geometry["type"] == "Polygon" else geometry["coordinates"]
@@ -95,8 +100,8 @@ def validate_and_round_geometry(geometry):
                 ):
                     raise ValueError("Invalid coordinate.")
                 longitude, latitude = position[:2]
-                if not (-75.7 < longitude < -74.9 and 2.6 < latitude < 3.4):
-                    raise ValueError("Coordinate outside the expected Neiva area; check the CRS.")
+                if not (west < longitude < east and south < latitude < north):
+                    raise ValueError("Coordinate outside the expected city area; check the CRS.")
                 positions.append([round(longitude, 6), round(latitude, 6)])
             if len({tuple(position) for position in positions}) < 3:
                 raise ValueError("Degenerate polygon ring after rounding.")
