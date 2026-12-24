@@ -26,6 +26,32 @@ const numberFormat = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 1 }
 
 interface Dataset { collection: NeighborhoodCollection; metadata: DatasetMetadata | null }
 
+const LAST_CITY_KEY = 'last-city';
+
+// Storage can be blocked by the browser; the site then works as if no city had been chosen.
+function rememberCity({ slug }: City) {
+  try { window.localStorage.setItem(LAST_CITY_KEY, slug); } catch { /* Not remembered. */ }
+}
+
+function rememberedCity(): City | undefined {
+  try {
+    const saved = window.localStorage.getItem(LAST_CITY_KEY);
+    return CITIES.find(({ slug }) => slug === saved);
+  } catch { return undefined; }
+}
+
+/**
+ * Points a new visit without a city in its address at the last one chosen. An entry with state was
+ * already in use, so reloading it keeps the city it had.
+ */
+function restoreLastCity() {
+  const { searchParams } = new URL(window.location.href);
+  if (searchParams.has('ciudad') || searchParams.has('barrio') || window.history.state !== null) return;
+  const last = rememberedCity();
+  if (last) window.history.replaceState(null, '', selectedUrl(window.location.href, last, null));
+}
+
+restoreLastCity();
 let city = cityFromUrl(window.location.href);
 /** Cities already downloaded in this visit. */
 const datasets = new Map<City, Dataset>();
@@ -254,6 +280,7 @@ function openCity(next: City) {
 }
 
 function changeCity(next: City) {
+  rememberCity(next);
   // The entry left behind keeps its city and filters, so Back returns to it.
   saveFilters();
   search.value = '';

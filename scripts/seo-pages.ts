@@ -229,7 +229,7 @@ ${features.map((feature) => `          <li><a href="/${neighborhoodPath(city, sl
         <p class="eyebrow">${city.region} · Colombia</p>
         <h1>Barrios de ${city.name} por ${division.singular}</h1>
         <p>${total} áreas con su contorno de referencia. Algunas corresponden a etapas o urbanizaciones de un mismo barrio.</p>
-        <a class="button" href="${city === CITIES[0] ? '/' : `/?ciudad=${city.slug}`}">Buscar en el mapa interactivo</a>
+        <a class="button" href="/?ciudad=${city.slug}">Buscar en el mapa interactivo</a>
       </div>
 ${sections}`;
   const title = `Barrios de ${place}, por ${division.singular} | barrios-colombia`;

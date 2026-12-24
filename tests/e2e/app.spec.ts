@@ -428,3 +428,21 @@ for (const { city, name, areas, filter, area, division, credit = 'CC BY' } of [
     await expect(page.locator('#selection-name')).toHaveText(area);
   });
 }
+
+test('the root reopens the last chosen city, but Back and reload keep the one on screen', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#city')).toHaveValue('neiva');
+  await page.locator('#city').selectOption('cali');
+  await expect(page).toHaveURL(/ciudad=cali/);
+  await page.goBack();
+  await expect(page.locator('#city')).toHaveValue('neiva');
+  await page.reload();
+  await expect(page.locator('#city')).toHaveValue('neiva');
+  await page.goto('/neiva/');
+  await page.goto('/');
+  await expect(page.locator('#city')).toHaveValue('cali');
+  await expect(page).toHaveURL(/ciudad=cali/);
+  await page.goto('/neiva/');
+  await page.getByRole('link', { name: 'Buscar en el mapa interactivo' }).click();
+  await expect(page.locator('#city')).toHaveValue('neiva');
+});

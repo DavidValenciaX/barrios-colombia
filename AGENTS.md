@@ -38,7 +38,7 @@ Las demás     → scripts/sync_<ciudad>.py + publish.py → public/data/<ciudad
 - `src/icons.ts`: iconos SVG y miniaturas de los contornos.
 - `scripts/seo-pages.ts`: páginas estáticas por barrio, generadas en cada build. No se versionan.
 
-El barrio seleccionado vive en la URL (`?barrio=<id>`) y la ciudad también (`?ciudad=bogota`; Neiva se omite). El código DIVIPOLA con que empieza el `id` decide la ciudad aunque falte el parámetro. Cambiar de ciudad agrega una entrada al historial; la búsqueda y la comuna, en `history.state`. Elegir un barrio agrega una entrada al historial; escribir solo actualiza la actual, tras 400 ms. Atrás y Adelante dependen de esto: revisa `saveFilters`, `updateUrl` y `applyUrl` juntos.
+El barrio seleccionado vive en la URL (`?barrio=<id>`) y la ciudad también (`?ciudad=bogota`; Neiva se omite). El código DIVIPOLA con que empieza el `id` decide la ciudad aunque falte el parámetro. La última ciudad elegida en el selector se guarda en `localStorage` y solo se aplica al abrir la raíz sin parámetros en una visita nueva; un enlace a una ciudad concreta debe llevar `?ciudad=`, también el de Neiva. Cambiar de ciudad agrega una entrada al historial; la búsqueda y la comuna, en `history.state`. Elegir un barrio agrega una entrada al historial; escribir solo actualiza la actual, tras 400 ms. Atrás y Adelante dependen de esto: revisa `saveFilters`, `updateUrl` y `applyUrl` juntos.
 
 ## Reglas del proyecto
 

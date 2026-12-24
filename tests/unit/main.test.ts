@@ -71,6 +71,7 @@ let removeListeners: (() => void)[] = [];
 beforeEach(() => {
   vi.clearAllMocks();
   vi.resetModules();
+  window.localStorage.clear();
   document.body.innerHTML = markup;
   // happy-dom has no Option constructor.
   vi.stubGlobal('Option', function (text: string, value: string) {
@@ -431,4 +432,49 @@ test('a download that finishes after changing the city again is ignored', async 
   assert.equal(names().length, 3);
   assert.equal($('loading-error').hidden, true);
   assert.equal(search().disabled, false);
+});
+
+const cityInUrl = () => new URL(window.location.href).searchParams.get('ciudad');
+
+test('choosing a city remembers it for the next visit to the root', async () => {
+  await start();
+  $<HTMLSelectElement>('city').value = 'bogota';
+  $('city').dispatchEvent(new Event('change', { bubbles: true }));
+  await settled();
+  assert.equal(window.localStorage.getItem('last-city'), 'bogota');
+  vi.resetModules();
+  await start();
+  assert.equal($<HTMLSelectElement>('city').value, 'bogota');
+  assert.equal(cityInUrl(), 'bogota');
+});
+
+test.each([
+  ['an address with a city', '/?ciudad=cali', null, 'cali'],
+  ['an address with an area', '/?barrio=41001-1-altico', null, 'neiva'],
+  ['a history entry already in use', '/', { query: '', commune: 'all' }, 'neiva'],
+])('the remembered city does not replace %s', async (_name, url, state, expected) => {
+  window.localStorage.setItem('last-city', 'bogota');
+  await start({ url, state });
+  assert.equal($<HTMLSelectElement>('city').value, expected);
+  assert.equal(window.localStorage.getItem('last-city'), 'bogota');
+});
+
+test('an unknown remembered city opens the default one', async () => {
+  window.localStorage.setItem('last-city', 'atlantis');
+  await start();
+  assert.equal($<HTMLSelectElement>('city').value, 'neiva');
+});
+
+test('blocked storage opens the default city and still allows changing it', async () => {
+  vi.stubGlobal('localStorage', {
+    getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, clear() {},
+  });
+  try {
+    await start();
+    assert.equal($<HTMLSelectElement>('city').value, 'neiva');
+    $<HTMLSelectElement>('city').value = 'bogota';
+    $('city').dispatchEvent(new Event('change', { bubbles: true }));
+    await settled();
+    assert.equal(cityInUrl(), 'bogota');
+  } finally { vi.unstubAllGlobals(); }
 });
