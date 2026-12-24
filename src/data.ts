@@ -118,10 +118,10 @@ export function neighborhoodPath(city: City, slug: string): string {
   return `${city.slug}/${slug}/`;
 }
 
-/** The default city is left out, so its links stay as they were before there were others. */
+/** Links to areas of the default city leave it out, so they stay as they were before there were others. */
 export function selectedUrl(currentUrl: string, city: City, id: string | null): URL {
   const url = new URL(currentUrl);
-  if (city === CITIES[0]) url.searchParams.delete('ciudad');
+  if (id && city === CITIES[0]) url.searchParams.delete('ciudad');
   else url.searchParams.set('ciudad', city.slug);
   if (id) url.searchParams.set('barrio', id);
   else url.searchParams.delete('barrio');

@@ -2,7 +2,7 @@
 
 ## Concepto
 
-Una herramienta de consulta territorial: el mapa ocupa el espacio principal y la búsqueda siempre está a mano. La personalidad está en los contornos reales de cada ciudad, sin una portada que retrase la consulta.
+Una herramienta de consulta territorial: el mapa ocupa el espacio principal y la búsqueda siempre está a mano. La personalidad está en los contornos reales de cada ciudad, sin una portada que retrase la consulta. La primera visita empieza en el mapa de Colombia, con las ciudades en orden alfabético y sin favorecer a ninguna; las siguientes abren la última elegida.
 
 ## Tokens
 

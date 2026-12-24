@@ -10,6 +10,7 @@ Repositorio público: [DavidValenciaX/barrios-colombia](https://github.com/David
 
 - 266 áreas de Neiva, 1091 sectores catastrales de Bogotá, 342 áreas de Cali, 269 de Medellín, 181 de Barranquilla, 181 de Cartagena, 218 de Bucaramanga, 472 de Pereira, 468 de Ibagué y 114 de Manizales, con sus contornos y miniaturas de cada geometría.
 - Búsqueda sin distinción de tildes, mayúsculas ni orden de las palabras.
+- Mapa de Colombia para elegir ciudad en la primera visita; el navegador recuerda la última elegida.
 - Cambio de ciudad, y filtro por comuna o localidad, incluidos los registros sin asignar.
 - Selección desde la lista o el mapa, zoom al contorno y área aproximada en hectáreas.
 - Enlaces compartibles que restauran la selección al abrirse; historial del navegador.

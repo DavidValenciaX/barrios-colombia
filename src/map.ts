@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { CITIES } from './cities.ts';
 import type { City } from './cities.ts';
 import { geometryBounds } from './data.ts';
 import type { Neighborhood, NeighborhoodCollection } from './data.ts';
@@ -7,18 +8,26 @@ import type { Neighborhood, NeighborhoodCollection } from './data.ts';
 const normalStyle: L.PathOptions = { color: '#245b9c', weight: 1, opacity: 0.7, fillColor: '#5489ae', fillOpacity: 0.1 };
 const selectedStyle: L.PathOptions = { color: '#126b59', weight: 3, opacity: 1, fillColor: '#37a88b', fillOpacity: 0.3 };
 
+const cityStyle: L.CircleMarkerOptions = { radius: 7, color: '#fff', weight: 2, opacity: 1, fillColor: '#167c68', fillOpacity: 1 };
+const cityMinZoom = 9;
+const countryMinZoom = 4;
+const countryBounds = L.latLngBounds(CITIES.map(({ map }) => map.center));
+
+/** Without an initial city, it opens on the map of the country. */
 export function createNeighborhoodMap(
-  initialCity: City, onSelect: (id: string) => void, onTileError: (failed: boolean) => void,
+  initialCity: City | null, onSelect: (id: string) => void, onTileError: (failed: boolean) => void,
+  onCity: (city: City) => void,
 ) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const animate = !reducedMotion.matches;
   const map = L.map('map', {
-    zoomControl: false, minZoom: 9, maxZoom: 19, zoomSnap: 0.5,
+    zoomControl: false, minZoom: countryMinZoom, maxZoom: 19, zoomSnap: 0.5,
     zoomAnimation: animate, fadeAnimation: animate, markerZoomAnimation: animate,
   });
   map.attributionControl.setPrefix(false);
-  // The view is set before adding the tiles, so none is requested for another city.
-  map.setView(initialCity.map.center, initialCity.map.zoom);
+  // The view is set before adding the tiles, so none is requested for another place.
+  if (initialCity) map.setView(initialCity.map.center, initialCity.map.zoom);
+  else fitCountry(false);
   const tiles = L.tileLayer(import.meta.env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: import.meta.env.VITE_TILE_ATTRIBUTION
@@ -38,14 +47,49 @@ export function createNeighborhoodMap(
   let selectedId: string | null = null;
   let allBounds: L.LatLngBounds | null = null;
 
+  let inCountry = false;
+  const cityMarkers = L.layerGroup(CITIES.map((city) => {
+    const label = document.createElement('span');
+    label.textContent = city.name;
+    const { label: direction } = city.map;
+    const offset = { left: [-2, 0], right: [2, 0], top: [0, -2], bottom: [0, 2] }[direction] as L.PointTuple;
+    return L.circleMarker(city.map.center, { ...cityStyle, className: 'city-marker' })
+      .bindTooltip(label, { permanent: true, interactive: true, direction, offset, className: 'city-label' })
+      .on('click', () => onCity(city));
+  }));
+
+  function fitCountry(animated: boolean) {
+    const [x, y] = [90, 20];
+    const size = map.getSize();
+    if (size.x > 2 * x && size.y > 2 * y) map.fitBounds(countryBounds, { padding: [x, y], animate: animated, duration: 0.35 });
+    // Without room, as before the first layout, Leaflet would zoom in to the maximum. A resize fits it later.
+    else map.setView(countryBounds.getCenter(), 6, { animate: false });
+  }
+
+  /** Shows the available cities instead of the areas of one. */
+  function setCountry() {
+    inCountry = true;
+    map.attributionControl.removeAttribution(outlineAttribution);
+    visible.clearLayers();
+    map.setMinZoom(countryMinZoom);
+    fitCountry(false);
+    cityMarkers.addTo(map);
+  }
+
   /** Moves to a city and credits its source. Its outlines arrive later, with setData. */
   function setCity({ map: view, source }: City) {
+    inCountry = false;
+    cityMarkers.remove();
+    allBounds = null;
     map.attributionControl.removeAttribution(outlineAttribution);
     outlineAttribution = `Contornos: <a href="${source.layerUrl}" target="_blank" rel="noopener noreferrer">${source.attribution}</a>`;
     map.attributionControl.addAttribution(outlineAttribution);
     map.setView(view.center, view.zoom, { animate: false });
+    // After moving: raising the minimum first would zoom into the previous place.
+    map.setMinZoom(cityMinZoom);
   }
-  setCity(initialCity);
+  if (initialCity) setCity(initialCity);
+  else setCountry();
 
   function setData(collection: NeighborhoodCollection) {
     visible.clearLayers();
@@ -90,6 +134,7 @@ export function createNeighborhoodMap(
   }
 
   function fit(feature?: Neighborhood) {
+    if (inCountry) { fitCountry(animate); return; }
     const bounds = feature ? L.latLngBounds(geometryBounds(feature.geometry)) : allBounds;
     if (bounds?.isValid()) {
       // The first paint or a responsive layout can change the container after Leaflet initializes.
@@ -98,11 +143,14 @@ export function createNeighborhoodMap(
     }
   }
 
-  const resizeObserver = new ResizeObserver(() => map.invalidateSize({ pan: true, animate: false }));
+  const resizeObserver = new ResizeObserver(() => {
+    map.invalidateSize({ pan: true, animate: false });
+    if (inCountry) fitCountry(false);
+  });
   resizeObserver.observe(map.getContainer());
 
   return {
-    setCity, setData, setVisible, fit,
+    setCity, setCountry, setData, setVisible, fit,
     zoomIn: () => map.zoomIn(),
     zoomOut: () => map.zoomOut(),
     retryTiles: () => { onTileError(false); tiles.redraw(); },

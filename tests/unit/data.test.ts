@@ -277,16 +277,17 @@ test('divisions are named in the terms of each city', () => {
   assert.throws(() => cityByCode('99999'), /Unknown/);
 });
 
-test('a link opens the city of its area, then the one it names, then the first', () => {
-  const cityOf = (query: string) => cityFromUrl(`https://example.org/${query}`).slug;
-  assert.equal(cityOf(''), 'neiva');
+test('a link opens the city of its area, then the one it names, then the country', () => {
+  const cityOf = (query: string) => cityFromUrl(`https://example.org/${query}`)?.slug;
+  assert.equal(cityOf(''), undefined);
   assert.equal(cityOf('?ciudad=bogota'), 'bogota');
-  assert.equal(cityOf('?ciudad=atlantida'), 'neiva');
+  assert.equal(cityOf('?ciudad=atlantida'), undefined);
+  assert.equal(cityOf('?barrio=no-existe'), 'neiva');
   assert.equal(cityOf('?barrio=08001-el-prado'), 'barranquilla');
   assert.equal(cityOf('?barrio=11001-001101-x'), 'bogota');
   assert.equal(cityOf('?barrio=73001-1-la-gaitana'), 'ibague');
   assert.equal(cityOf('?ciudad=bogota&barrio=41001-25-x'), 'neiva');
   assert.equal(selectedUrl('https://example.org/', BOGOTA, null).search, '?ciudad=bogota');
-  assert.equal(selectedUrl('https://example.org/?ciudad=bogota', NEIVA, null).search, '');
+  assert.equal(selectedUrl('https://example.org/?ciudad=bogota', NEIVA, null).search, '?ciudad=neiva');
   assert.equal(new Set(CITIES.map(({ slug }) => slug)).size, CITIES.length);
 });

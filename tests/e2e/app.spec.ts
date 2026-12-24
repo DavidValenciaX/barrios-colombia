@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test('loads the local dataset, renders all contours, and keeps attribution visible', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.getByRole('status').filter({ hasText: '266 áreas disponibles' })).toBeVisible();
   await expect(page.locator('#results > li')).toHaveCount(266);
   await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(266);
@@ -21,7 +21,7 @@ test('loads the local dataset, renders all contours, and keeps attribution visib
 });
 
 test('searches without accents, selects a contour, and restores it from its URL', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   const search = page.getByRole('searchbox');
   await expect(search).toBeEnabled();
   await search.fill('cándido leguízamo');
@@ -36,7 +36,7 @@ test('searches without accents, selects a contour, and restores it from its URL'
 });
 
 test('combines commune and name filters and recovers from an empty search', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.getByRole('searchbox')).toBeEnabled();
   await page.getByLabel('Comuna', { exact: true }).selectOption('9');
   await page.getByRole('searchbox').fill('timanco');
@@ -50,24 +50,24 @@ test('combines commune and name filters and recovers from an empty search', asyn
 });
 
 test('supports keyboard selection, return to results, and browser history', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   const search = page.getByRole('searchbox');
   await expect(search).toBeEnabled();
   await search.fill('timanco');
   await search.press('ArrowDown');
-  await expect(page.locator('.result-button').first()).toBeFocused();
-  const name = await page.locator('.result-button strong').first().textContent();
+  await expect(page.locator('#results .result-button').first()).toBeFocused();
+  const name = await page.locator('#results .result-button strong').first().textContent();
   await page.keyboard.press('Enter');
   await expect(page.locator('#selection-name')).toHaveText(name!);
   await expect(page.locator('#selection-name')).toBeFocused();
   await page.goBack();
   await expect(page.locator('#selection')).toBeHidden();
   await expect(search).toHaveValue('timanco');
-  await expect(page.locator('.result-button strong').first()).toHaveText(name!);
+  await expect(page.locator('#results .result-button strong').first()).toHaveText(name!);
 });
 
 test('a contour on the map opens its matching neighborhood', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.getByRole('searchbox')).toBeEnabled();
   await page.getByRole('searchbox').fill('las granjas');
   await page.locator('.leaflet-overlay-pane .neighborhood-outline').click();
@@ -76,7 +76,7 @@ test('a contour on the map opens its matching neighborhood', async ({ page }) =>
 });
 
 test('explains data provenance in a keyboard-dismissable dialog', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.getByRole('searchbox')).toBeEnabled();
   await page.locator('.source-trigger').click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -91,7 +91,7 @@ test('provides a copyable fallback when the clipboard is unavailable', async ({ 
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: async () => { throw new Error('Clipboard unavailable'); } },
   }));
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.getByRole('searchbox')).toBeEnabled();
   await page.getByRole('searchbox').fill('santa ines');
   await page.getByRole('searchbox').press('Enter');
@@ -111,7 +111,7 @@ test('retries a failed data load', async ({ page }) => {
   let fail = true;
   await page.route('**/data/neiva.geojson', (route) => fail
     ? route.fulfill({ status: 503, body: 'Unavailable' }) : route.continue());
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.getByRole('heading', { name: 'No pudimos cargar los barrios' })).toBeVisible();
   await expect(page.getByRole('searchbox')).toBeDisabled();
   fail = false;
@@ -124,7 +124,7 @@ test('keeps contours usable when tiles fail, and allows retrying the base map', 
   let fail = true;
   await page.route('https://tile.openstreetmap.org/**', (route) => fail
     ? route.abort('failed') : route.fulfill({ contentType: 'image/png', body: tile }));
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.locator('#tile-error')).toBeVisible();
   await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(266);
   fail = false;
@@ -134,14 +134,14 @@ test('keeps contours usable when tiles fail, and allows retrying the base map', 
 
 test('fits the viewport and keeps map, search and selection usable on a small phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.getByRole('searchbox')).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const attribution = await page.locator('.leaflet-control-attribution').boundingBox();
   const sidebar = await page.locator('.sidebar').boundingBox();
   expect(attribution!.y + attribution!.height).toBeLessThanOrEqual(sidebar!.y + 1);
   await page.getByRole('searchbox').fill('timanco');
-  await page.locator('.result-button').first().click();
+  await page.locator('#results .result-button').first().click();
   await expect(page.locator('#selection-name')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Volver a resultados' })).toBeVisible();
   await page.getByRole('button', { name: 'Volver a resultados' }).click();
@@ -153,7 +153,7 @@ test('reports corrupt data as a data problem, not a connection problem', async (
     contentType: 'application/json',
     body: JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { id: 'x', name: 7 }, geometry: null }] }),
   }));
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.locator('#loading-error-message')).toContainText('La copia de barrios no es válida');
   await expect(page.locator('#loading-error-message')).not.toContainText('conexión');
   await expect(page.getByRole('searchbox')).toBeDisabled();
@@ -164,7 +164,7 @@ test('rejects data whose provenance file belongs to another version', async ({ p
     const response = await route.fetch();
     route.fulfill({ response, json: { ...await response.json(), featureCount: 1 } });
   });
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.locator('#loading-error-message')).toContainText('no corresponden a la misma versión');
   await expect(page.getByRole('searchbox')).toBeDisabled();
   await expect(page.locator('#results > li')).toHaveCount(0);
@@ -176,7 +176,7 @@ test('still loads when the provenance date is malformed or the metadata is missi
     const response = await route.fetch();
     route.fulfill({ response, json: { ...await response.json(), retrievedAt: 'no es una fecha' } });
   });
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.locator('#result-count')).toHaveText('266 áreas disponibles');
   await expect(page.locator('#loading-error')).toBeHidden();
   await page.locator('.source-trigger').click();
@@ -205,7 +205,7 @@ test('Escape clears the search first and then closes the selection', async ({ pa
 });
 
 test('the slash shortcut focuses the search unless the user is typing in a field', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.getByRole('searchbox')).toBeEnabled();
   await page.locator('#map').focus();
   await page.keyboard.press('/');
@@ -216,11 +216,11 @@ test('the slash shortcut focuses the search unless the user is typing in a field
 });
 
 test('arrow, Home and End keys move through results and wrap around', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   const search = page.getByRole('searchbox');
   await expect(search).toBeEnabled();
   await search.fill('timanco');
-  const buttons = page.locator('.result-button');
+  const buttons = page.locator('#results .result-button');
   const count = await buttons.count();
   expect(count).toBeGreaterThan(2);
   await search.press('ArrowDown');
@@ -235,7 +235,7 @@ test('arrow, Home and End keys move through results and wrap around', async ({ p
 });
 
 test('browser forward restores a selection and Ver todo Neiva resets filters', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.getByRole('searchbox')).toBeEnabled();
   await page.getByRole('searchbox').fill('santa ines');
   await page.getByRole('searchbox').press('Enter');
@@ -257,7 +257,7 @@ test('the tile warning clears by itself once the base map loads again', async ({
   let fail = true;
   await page.route('https://tile.openstreetmap.org/**', (route) => fail
     ? route.abort('failed') : route.fulfill({ contentType: 'image/png', body: tile }));
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   await expect(page.locator('#tile-error')).toBeVisible();
   fail = false;
   await page.getByRole('button', { name: 'Acercar mapa' }).click();
@@ -265,14 +265,14 @@ test('the tile warning clears by itself once the base map loads again', async ({
 });
 
 test('Back returns to the search and commune that led to a selection, Forward reopens it', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   const search = page.getByRole('searchbox');
   const communeSelect = page.getByLabel('Comuna', { exact: true });
   await expect(search).toBeEnabled();
   await communeSelect.selectOption('6');
   await search.fill('timanco');
   const count = await page.locator('#result-count').textContent();
-  await page.locator('.result-button').nth(1).click();
+  await page.locator('#results .result-button').nth(1).click();
   const name = await page.locator('#selection-name').textContent();
   await page.goBack();
   await expect(page.locator('#selection')).toBeHidden();
@@ -286,7 +286,7 @@ test('Back returns to the search and commune that led to a selection, Forward re
 });
 
 test('typing after a selection keeps that neighborhood one step back in history', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   const search = page.getByRole('searchbox');
   await expect(search).toBeEnabled();
   await search.fill('las granjas');
@@ -308,7 +308,7 @@ test('typing after a selection keeps that neighborhood one step back in history'
 });
 
 test('a reload keeps the filters and ignores stale history state', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   const search = page.getByRole('searchbox');
   await expect(search).toBeEnabled();
   await page.getByLabel('Comuna', { exact: true }).selectOption('unassigned');
@@ -338,7 +338,7 @@ test('a selection links to its static page, which links back to the same contour
 });
 
 test('changing to Bogotá loads its areas, and Back returns to Neiva with its search', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?ciudad=neiva');
   const search = page.getByRole('searchbox');
   await expect(search).toBeEnabled();
   await search.fill('timanco');
@@ -349,7 +349,7 @@ test('changing to Bogotá loads its areas, and Back returns to Neiva with its se
   await expect(page.locator('.leaflet-control-attribution')).not.toContainText('ANSV');
   await page.getByLabel('Localidad', { exact: true }).selectOption({ label: 'Suba (115)' });
   await search.fill('rincon');
-  await page.locator('.result-button').first().click();
+  await page.locator('#results .result-button').first().click();
   await expect(page.locator('#selection-commune')).toHaveText('Localidad de Suba');
   await expect(page.locator('.neighborhood-outline[data-selected="true"]')).toBeInViewport();
   const name = await page.locator('#selection-name').textContent();
@@ -418,7 +418,7 @@ for (const { city, name, areas, filter, area, division, credit = 'CC BY' } of [
     expect(attribution!.y + attribution!.height).toBeLessThanOrEqual(sidebar!.y + 1);
     await page.locator('#commune').selectOption({ label: filter });
     await page.getByRole('searchbox').fill(area);
-    await page.locator('.result-button').first().click();
+    await page.locator('#results .result-button').first().click();
     await expect(page.locator('#selection-name')).toHaveText(area);
     await expect(page.locator('#selection-commune')).toHaveText(division);
     await expect(page.locator('.neighborhood-outline[data-selected="true"]')).toBeInViewport();
@@ -429,15 +429,50 @@ for (const { city, name, areas, filter, area, division, credit = 'CC BY' } of [
   });
 }
 
-test('the root reopens the last chosen city, but Back and reload keep the one on screen', async ({ page }) => {
+test('a first visit chooses a city on the map of Colombia or from the list', async ({ page }) => {
+  const downloads: string[] = [];
+  page.on('request', (request) => { if (request.url().endsWith('.geojson')) downloads.push(request.url()); });
   await page.goto('/');
-  await expect(page.locator('#city')).toHaveValue('neiva');
-  await page.locator('#city').selectOption('cali');
+  await expect(page.getByRole('heading', { name: 'Elige tu ciudad' })).toBeVisible();
+  await expect(page.locator('#city-list button')).toHaveCount(10);
+  await expect(page.locator('.city-label')).toHaveCount(10);
+  for (const label of await page.locator('.city-label').all()) await expect(label).toBeInViewport({ ratio: 1 });
+  // The names must stay readable: no label covers another.
+  const boxes = await Promise.all((await page.locator('.city-label').all()).map(async (label) => (await label.boundingBox())!));
+  boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => expect(
+    a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true)));
+  await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap');
+  await expect(page.getByRole('searchbox')).toBeHidden();
+  expect(downloads).toEqual([]);
+
+  await page.locator('.city-label', { hasText: 'Cali' }).click();
+  await expect(page).toHaveURL(/\?ciudad=cali$/);
+  await expect(page.locator('#result-count')).toHaveText('342 áreas disponibles');
+  await expect(page.locator('.city-label')).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Elige tu ciudad' })).toBeVisible();
+  await expect(page.locator('.neighborhood-outline')).toHaveCount(0);
+  await page.locator('#city-list button', { hasText: 'Neiva' }).press('Enter');
+  await expect(page).toHaveURL(/\?ciudad=neiva$/);
+  await expect(page.locator('#city')).toBeFocused();
+  await expect(page.locator('#results > li')).toHaveCount(266);
+});
+
+test('the list of cities fits a 320 px wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto('/');
+  await expect(page.locator('#city-list button').first()).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('the root reopens the last chosen city, but Back and reload keep the map of Colombia', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#city-list button', { hasText: 'Cali' }).click();
   await expect(page).toHaveURL(/ciudad=cali/);
   await page.goBack();
-  await expect(page.locator('#city')).toHaveValue('neiva');
+  await expect(page.locator('#city-picker')).toBeVisible();
   await page.reload();
-  await expect(page.locator('#city')).toHaveValue('neiva');
+  await expect(page.locator('#city-picker')).toBeVisible();
   await page.goto('/neiva/');
   await page.goto('/');
   await expect(page.locator('#city')).toHaveValue('cali');

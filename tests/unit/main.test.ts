@@ -2,16 +2,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { NEIVA } from '../../src/cities.ts';
 import { makeCollection, makeNeighborhood, square } from './fixtures.ts';
 
 // The map has its own tests; here only the calls it receives matter.
 const mapApi = vi.hoisted(() => ({
-  setCity: vi.fn(), setData: vi.fn(), setVisible: vi.fn(), fit: vi.fn(), zoomIn: vi.fn(), zoomOut: vi.fn(), retryTiles: vi.fn(),
+  setCity: vi.fn(), setCountry: vi.fn(), setData: vi.fn(), setVisible: vi.fn(), fit: vi.fn(), zoomIn: vi.fn(), zoomOut: vi.fn(), retryTiles: vi.fn(),
 }));
-const mapCallbacks = vi.hoisted(() => ({} as { select: (id: string) => void; tileError: (failed: boolean) => void }));
+const mapCallbacks = vi.hoisted(() => ({} as { select: (id: string) => void; tileError: (failed: boolean) => void; city: (city: { slug: string }) => void }));
 vi.mock('../../src/map.ts', () => ({
-  createNeighborhoodMap: (_city: unknown, select: (id: string) => void, tileError: (failed: boolean) => void) => {
-    Object.assign(mapCallbacks, { select, tileError });
+  createNeighborhoodMap: (_city: unknown, select: (id: string) => void, tileError: (failed: boolean) => void, city: (city: { slug: string }) => void) => {
+    Object.assign(mapCallbacks, { select, tileError, city });
     return mapApi;
   },
 }));
@@ -58,7 +59,7 @@ function serve(geojson: unknown, meta: unknown) {
 }
 
 /** Runs main.ts from scratch, as a page load would, and waits for the data to settle. */
-async function start({ url = '/', state = null as unknown, geojson = collection as unknown, meta = metadata as unknown } = {}) {
+async function start({ url = '/?ciudad=neiva', state = null as unknown, geojson = collection as unknown, meta = metadata as unknown } = {}) {
   window.history.replaceState(state, '', url);
   const fetchMock = serve(geojson, meta);
   await import('../../src/main.ts');
@@ -190,7 +191,7 @@ test('a link restores its selection and the filters saved in history', async () 
   assert.equal($<HTMLSelectElement>('commune').value, '1');
 
   // What the browser does on Back: it changes the address and state, then fires popstate.
-  window.history.replaceState({ query: 'tim', commune: 'all' }, '', '/');
+  window.history.replaceState({ query: 'tim', commune: 'all' }, '', '/?ciudad=neiva');
   window.dispatchEvent(new Event('popstate'));
   assert.equal($('selection').hidden, true);
   assert.deepEqual(names(), ['Timanco II']);
@@ -399,7 +400,7 @@ test('choosing another city replaces the areas, the filters and every text about
   chooseCity('neiva');
   await settled();
   assert.equal(names().length, 3);
-  assert.equal(window.location.search, '');
+  assert.equal(window.location.search, '?ciudad=neiva');
   assert.equal($('source-license-link').hidden, true);
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
@@ -412,7 +413,7 @@ test('a link to an area opens its city, and Back to another city restores its fi
   assert.equal($('selection-name').textContent, 'Piamonte');
   assert.equal($<HTMLSelectElement>('city').value, 'bogota');
 
-  window.history.replaceState({ query: 'tim', commune: '6' }, '', '/');
+  window.history.replaceState({ query: 'tim', commune: '6' }, '', '/?ciudad=neiva');
   window.dispatchEvent(new Event('popstate'));
   await settled();
   assert.equal($<HTMLSelectElement>('city').value, 'neiva');
@@ -443,7 +444,7 @@ test('choosing a city remembers it for the next visit to the root', async () => 
   await settled();
   assert.equal(window.localStorage.getItem('last-city'), 'bogota');
   vi.resetModules();
-  await start();
+  await start({ url: '/' });
   assert.equal($<HTMLSelectElement>('city').value, 'bogota');
   assert.equal(cityInUrl(), 'bogota');
 });
@@ -451,7 +452,6 @@ test('choosing a city remembers it for the next visit to the root', async () => 
 test.each([
   ['an address with a city', '/?ciudad=cali', null, 'cali'],
   ['an address with an area', '/?barrio=41001-1-altico', null, 'neiva'],
-  ['a history entry already in use', '/', { query: '', commune: 'all' }, 'neiva'],
 ])('the remembered city does not replace %s', async (_name, url, state, expected) => {
   window.localStorage.setItem('last-city', 'bogota');
   await start({ url, state });
@@ -459,21 +459,80 @@ test.each([
   assert.equal(window.localStorage.getItem('last-city'), 'bogota');
 });
 
-test('an unknown remembered city opens the default one', async () => {
-  window.localStorage.setItem('last-city', 'atlantis');
-  await start();
-  assert.equal($<HTMLSelectElement>('city').value, 'neiva');
+const picking = () => !$('city-picker').hidden && $('search-form').hidden && $('results-section').hidden;
+
+test('a first visit lists the cities by name, without downloading any', async () => {
+  const fetchMock = await start({ url: '/' });
+  assert.ok(picking());
+  expect(fetchMock).not.toHaveBeenCalled();
+  const listed = [...document.querySelectorAll('#city-list strong')].map((node) => node.textContent);
+  assert.deepEqual(listed.slice(0, 3), ['Barranquilla', 'Bogotá', 'Bucaramanga']);
+  assert.equal(listed.length, 10);
+  press(document.body, '/');
+  assert.ok(document.activeElement !== search());
+  $('reset-map').click();
+  expect(mapApi.fit).toHaveBeenCalledOnce();
+  assert.equal(window.location.search, '');
 });
 
-test('blocked storage opens the default city and still allows changing it', async () => {
+test('a city opens from the list or the map, and Back returns to the country', async () => {
+  await start({ url: '/' });
+  document.querySelector<HTMLElement>('#city-list [data-city="neiva"]')!.click();
+  await settled();
+  assert.equal(picking(), false);
+  assert.equal(names().length, 3);
+  assert.equal(cityInUrl(), 'neiva');
+  assert.equal(window.localStorage.getItem('last-city'), 'neiva');
+  assertFocused($('city'));
+
+  const back = () => {
+    window.history.replaceState({ query: '', commune: 'all' }, '', '/');
+    window.dispatchEvent(new Event('popstate'));
+  };
+  back();
+  back();
+  assert.ok(picking());
+  assert.deepEqual(names(), []);
+  expect(mapApi.setCountry).toHaveBeenCalledOnce();
+  mapCallbacks.city(NEIVA);
+  await settled();
+  assert.equal(names().length, 3);
+});
+
+test('a download that finishes after returning to the country is ignored', async () => {
+  await start();
+  const { release } = serveCities({ holdBogota: true });
+  chooseCity('bogota');
+  window.history.replaceState(null, '', '/');
+  window.dispatchEvent(new Event('popstate'));
+  release();
+  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  assert.ok(picking());
+  assert.deepEqual(names(), []);
+});
+
+test('a history entry of the country stays there although a city is remembered', async () => {
+  window.localStorage.setItem('last-city', 'bogota');
+  window.history.replaceState({ query: '', commune: 'all' }, '', '/');
+  serve(collection, metadata);
+  await import('../../src/main.ts');
+  assert.ok(picking());
+});
+
+test('an unknown remembered city opens the country', async () => {
+  window.localStorage.setItem('last-city', 'atlantis');
+  await start({ url: '/' });
+  assert.ok(picking());
+});
+
+test('blocked storage opens the country and still allows choosing a city', async () => {
   vi.stubGlobal('localStorage', {
     getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, clear() {},
   });
   try {
-    await start();
-    assert.equal($<HTMLSelectElement>('city').value, 'neiva');
-    $<HTMLSelectElement>('city').value = 'bogota';
-    $('city').dispatchEvent(new Event('change', { bubbles: true }));
+    await start({ url: '/' });
+    assert.ok(picking());
+    chooseCity('bogota');
     await settled();
     assert.equal(cityInUrl(), 'bogota');
   } finally { vi.unstubAllGlobals(); }

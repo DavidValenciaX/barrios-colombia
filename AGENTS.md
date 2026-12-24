@@ -34,11 +34,11 @@ Las demás     → scripts/sync_<ciudad>.py + publish.py → public/data/<ciudad
 - `src/cities.ts`: lo que cambia entre ciudades (código, límites, comunas o localidades, textos y fuente). Sin DOM.
 - `src/data.ts`: lógica pura, sin DOM (búsqueda, slugs, áreas, validación, URL). La usan el navegador, el build y los scripts.
 - `src/main.ts`: estado e interfaz. Se ejecuta al importarse y busca por `id` los elementos de `index.html`.
-- `src/map.ts`: único módulo que conoce Leaflet. Devuelve una API pequeña (`setCity`, `setData`, `setVisible`, `fit`, …).
+- `src/map.ts`: único módulo que conoce Leaflet. Devuelve una API pequeña (`setCity`, `setCountry`, `setData`, `setVisible`, `fit`, …).
 - `src/icons.ts`: iconos SVG y miniaturas de los contornos.
 - `scripts/seo-pages.ts`: páginas estáticas por barrio, generadas en cada build. No se versionan.
 
-El barrio seleccionado vive en la URL (`?barrio=<id>`) y la ciudad también (`?ciudad=bogota`; Neiva se omite). El código DIVIPOLA con que empieza el `id` decide la ciudad aunque falte el parámetro. La última ciudad elegida en el selector se guarda en `localStorage` y solo se aplica al abrir la raíz sin parámetros en una visita nueva; un enlace a una ciudad concreta debe llevar `?ciudad=`, también el de Neiva. Cambiar de ciudad agrega una entrada al historial; la búsqueda y la comuna, en `history.state`. Elegir un barrio agrega una entrada al historial; escribir solo actualiza la actual, tras 400 ms. Atrás y Adelante dependen de esto: revisa `saveFilters`, `updateUrl` y `applyUrl` juntos.
+El barrio seleccionado vive en la URL (`?barrio=<id>`) y la ciudad también (`?ciudad=bogota`; Neiva solo se omite junto a un `barrio`). Sin ninguno de los dos se ve el mapa de Colombia para elegir ciudad. El código DIVIPOLA con que empieza el `id` decide la ciudad aunque falte el parámetro. La última ciudad elegida en el selector se guarda en `localStorage` y solo se aplica al abrir la raíz sin parámetros en una visita nueva; sin ciudad guardada, la raíz muestra el mapa de Colombia. Un enlace a una ciudad concreta debe llevar `?ciudad=`, también el de Neiva. Cambiar de ciudad agrega una entrada al historial; la búsqueda y la comuna, en `history.state`. Elegir un barrio agrega una entrada al historial; escribir solo actualiza la actual, tras 400 ms. Atrás y Adelante dependen de esto: revisa `saveFilters`, `updateUrl` y `applyUrl` juntos.
 
 ## Reglas del proyecto
 
@@ -77,4 +77,4 @@ El barrio seleccionado vive en la URL (`?barrio=<id>`) y la ciudad también (`?c
 
 - **Actualizar los datos:** revisa los conteos y fechas fijos en `tests/unit/`, `tests/e2e/` y `docs/data-sources.md`, y regenera la imagen social con `npm run og:image`.
 - **Cambiar el dominio:** `SITE_URL` en `scripts/seo-pages.ts`, `public/robots.txt` y las etiquetas de `index.html`.
-- **Agregar una ciudad:** una entrada en `src/cities.ts`, un importador propio en `scripts/` (como `sync_cali.py`, que usa `publish.py`) con sus pruebas y su comando en `package.json`, y los textos de `index.html`, `scripts/og-image.ts` y la documentación. La primera de `CITIES` es la que abre la raíz del sitio: no la cambies.
+- **Agregar una ciudad:** una entrada en `src/cities.ts`, un importador propio en `scripts/` (como `sync_cali.py`, que usa `publish.py`) con sus pruebas y su comando en `package.json`, y los textos de `index.html`, `scripts/og-image.ts` y la documentación. La primera de `CITIES` es la que abren los enlaces a barrios sin ciudad: no la cambies. En `map.label` va el lado del nombre en el mapa de Colombia; revisa que no tape a las vecinas.

@@ -52,7 +52,11 @@ function restoreLastCity() {
 }
 
 restoreLastCity();
-let city = cityFromUrl(window.location.href);
+const initialCity = cityFromUrl(window.location.href);
+/** The city on screen or, on the map of the country, the last one that was. */
+let city = initialCity ?? CITIES[0];
+/** Whether the map of the country is on screen, to choose a city. */
+let choosingCity = initialCity === null;
 /** Cities already downloaded in this visit. */
 const datasets = new Map<City, Dataset>();
 let features: Neighborhood[] = [];
@@ -66,9 +70,10 @@ let loading = false;
 let loadId = 0;
 
 const neighborhoodMap = createNeighborhoodMap(
-  city,
+  initialCity,
   (id) => selectNeighborhood(id, { focus: false }),
   (failed) => { el('tile-error').hidden = !failed; },
+  (next) => changeCity(next),
 );
 
 function notify(message: string) {
@@ -228,8 +233,30 @@ async function fetchJson(path: string): Promise<unknown> {
   }
 }
 
+/** Switches between the list of cities and the search inside one. */
+function showView() {
+  el('app').toggleAttribute('data-country', choosingCity);
+  for (const id of ['city-picker', 'country-place']) el(id).hidden = !choosingCity;
+  for (const id of ['search-form', 'results-section', 'city-indicator', 'sources-trigger', 'city-page', 'city-place', 'map-legend']) {
+    el(id).hidden = choosingCity;
+  }
+  const skipLink = el<HTMLAnchorElement>('skip-link');
+  skipLink.href = choosingCity ? '#city-picker' : '#search';
+  skipLink.textContent = choosingCity ? 'Ir a la lista de ciudades' : 'Ir al buscador de barrios';
+  el('map').setAttribute('aria-label', `Mapa interactivo. También puedes ${choosingCity ? 'elegir una ciudad en la lista' : 'seleccionar un barrio con el buscador'}.`);
+}
+
+function showCountry() {
+  showView();
+  el('map-tip').hidden = true;
+  el('map-section').setAttribute('aria-label', 'Mapa de Colombia con las ciudades disponibles');
+  for (const attribute of ['aria-label', 'title']) el('reset-map').setAttribute(attribute, 'Ver todas las ciudades');
+  document.title = 'barrios-colombia — Encuentra tu barrio en el mapa';
+}
+
 /** Writes the texts that depend on the city, marked in the page with data-city-text. */
 function showCity() {
+  showView();
   const { division, source } = city;
   const texts: Record<string, string> = {
     name: city.name,
@@ -272,11 +299,23 @@ function clearData() {
 /** Replaces the city on screen with the one the address already points to. */
 function openCity(next: City) {
   city = next;
+  choosingCity = false;
   loading = false;
   clearData();
   showCity();
   neighborhoodMap.setCity(city);
   void loadData();
+}
+
+/** Returns to the map of the country, which the address already points to. */
+function openCountry() {
+  choosingCity = true;
+  // A download still pending must not write over this view.
+  loadId++;
+  loading = false;
+  clearData();
+  showCountry();
+  neighborhoodMap.setCountry();
 }
 
 function changeCity(next: City) {
@@ -401,7 +440,10 @@ el('close-selection').addEventListener('click', () => {
   results.querySelector<HTMLButtonElement>(`[data-id="${previousId}"]`)?.focus({ preventScroll: true });
 });
 el('reset-filters').addEventListener('click', () => { resetFilters(); search.focus(); });
-el('reset-map').addEventListener('click', () => { resetFilters(); });
+el('reset-map').addEventListener('click', () => {
+  if (choosingCity) neighborhoodMap.fit();
+  else resetFilters();
+});
 el('zoom-in').addEventListener('click', neighborhoodMap.zoomIn);
 el('zoom-out').addEventListener('click', neighborhoodMap.zoomOut);
 el('retry-tiles').addEventListener('click', neighborhoodMap.retryTiles);
@@ -430,7 +472,7 @@ for (const dialog of [sourcesDialog, shareDialog]) {
   });
 }
 document.addEventListener('keydown', (event) => {
-  if (sourcesDialog.open || shareDialog.open) return;
+  if (choosingCity || sourcesDialog.open || shareDialog.open) return;
   const target = event.target as HTMLElement;
   if (event.key === '/' && !event.ctrlKey && !event.metaKey && !['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) && !target.isContentEditable) {
     event.preventDefault(); search.focus();
@@ -442,13 +484,49 @@ document.addEventListener('keydown', (event) => {
 });
 window.addEventListener('popstate', () => {
   const next = cityFromUrl(window.location.href);
-  if (next !== city) {
+  if (!next) {
+    clearTimeout(saveFiltersTimer);
+    // The skip link also gets here, with the country already on screen.
+    if (!choosingCity) openCountry();
+  } else if (next !== city || choosingCity) {
     clearTimeout(saveFiltersTimer);
     openCity(next);
   } else if (features.length) applyUrl();
 });
 
-citySelect.replaceChildren(...CITIES.map(({ slug, name }) => new Option(name, slug)));
-showCity();
+const citiesByName = [...CITIES].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+citySelect.replaceChildren(...citiesByName.map(({ slug, name }) => new Option(name, slug)));
+el('city-list').replaceChildren(...citiesByName.map((option) => {
+  const item = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'result-button';
+  button.dataset.city = option.slug;
+  const pin = document.createElement('span');
+  pin.className = 'place-pin icon';
+  pin.innerHTML = icon('pin');
+  const text = document.createElement('span');
+  text.className = 'result-text';
+  const name = document.createElement('strong');
+  name.textContent = option.name;
+  const region = document.createElement('span');
+  region.textContent = option.region;
+  text.append(name, region);
+  const arrow = document.createElement('span');
+  arrow.className = 'result-arrow icon';
+  arrow.innerHTML = icon('chevron');
+  button.append(pin, text, arrow);
+  button.addEventListener('click', () => {
+    changeCity(option);
+    // The list is gone, and the search is not ready until the data arrives.
+    citySelect.focus();
+  });
+  item.append(button);
+  return item;
+}));
 
-void loadData();
+if (choosingCity) showCountry();
+else {
+  showCity();
+  void loadData();
+}

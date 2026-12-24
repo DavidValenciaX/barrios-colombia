@@ -27,7 +27,8 @@ export interface City {
   /** Shown when an area has no division. */
   unassignedNote: string;
   searchExample: string;
-  map: { center: [number, number]; zoom: number };
+  /** The label side keeps the names of nearby cities apart on the map of the country. */
+  map: { center: [number, number]; zoom: number; label: 'left' | 'right' | 'top' | 'bottom' };
   source: {
     layerName: string;
     layerUrl: string;
@@ -53,7 +54,7 @@ export const NEIVA: City = {
   division: { singular: 'comuna', plural: 'comunas', count: 10 },
   unassignedNote: 'La fuente no asigna una comuna a esta área.',
   searchExample: 'Timanco, Las Granjas…',
-  map: { center: [2.935, -75.278], zoom: 13 },
+  map: { center: [2.935, -75.278], zoom: 13, label: 'right' },
   source: {
     layerName: 'Barrios_Neiva',
     layerUrl: 'https://srvansvargweb.ansv.gov.co/server/rest/services/Hosted/MapaSiniestralidadNeiva/FeatureServer/4',
@@ -76,7 +77,7 @@ export const BOGOTA: City = {
   division: { singular: 'localidad', plural: 'localidades', count: 20, named: 'Localidad de {name}' },
   unassignedNote: 'Esta área se reparte entre varias localidades o no coincide lo suficiente con una sola.',
   searchExample: 'Quiroga, La Carolina…',
-  map: { center: [4.65, -74.11], zoom: 11 },
+  map: { center: [4.65, -74.11], zoom: 11, label: 'right' },
   source: {
     layerName: 'Sector catastral',
     layerUrl: 'https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/catastro/sectorcatastral/MapServer/0',
@@ -100,7 +101,7 @@ export const CALI: City = {
   division: { singular: 'comuna', plural: 'comunas', count: 22 },
   unassignedNote: 'La fuente no asigna una comuna a esta área.',
   searchExample: 'San Antonio, Granada…',
-  map: { center: [3.419, -76.526], zoom: 12 },
+  map: { center: [3.419, -76.526], zoom: 12, label: 'left' },
   source: {
     layerName: 'Divipola: Barrios y Sectores',
     layerUrl: 'https://datos.cali.gov.co/dataset/servicio-wms-barrios-de-cali',
@@ -124,7 +125,7 @@ export const MEDELLIN: City = {
   division: { singular: 'comuna', plural: 'comunas', count: 16, named: 'Comuna {number} – {name}' },
   unassignedNote: 'La fuente no asigna una comuna a esta área.',
   searchExample: 'Laureles, Manrique…',
-  map: { center: [6.243, -75.574], zoom: 12 },
+  map: { center: [6.243, -75.574], zoom: 12, label: 'left' },
   source: {
     layerName: 'Barrios y Veredas (Mapa de Referencia)',
     layerUrl: 'https://www.medellin.gov.co/geomedellin/datosAbiertos/234',
@@ -148,7 +149,7 @@ export const BARRANQUILLA: City = {
   division: { singular: 'localidad', plural: 'localidades', count: 5, named: 'Localidad {name}' },
   unassignedNote: 'La fuente ubica esta área en varias localidades o en ninguna.',
   searchExample: 'El Prado, Rebolo…',
-  map: { center: [10.985, -74.81], zoom: 12 },
+  map: { center: [10.985, -74.81], zoom: 12, label: 'right' },
   source: {
     layerName: 'Barrios de Barranquilla según POT',
     layerUrl: 'https://www.datos.gov.co/d/qui6-qeux',
@@ -172,7 +173,7 @@ export const CARTAGENA: City = {
   division: { singular: 'localidad', plural: 'localidades', count: 3, named: 'Localidad {number} – {name}' },
   unassignedNote: 'La fuente no asigna una localidad a esta área.',
   searchExample: 'Getsemaní, Manga…',
-  map: { center: [10.372, -75.498], zoom: 12 },
+  map: { center: [10.372, -75.498], zoom: 12, label: 'left' },
   source: {
     layerName: 'F_DP_Barrios',
     layerUrl: 'https://services5.arcgis.com/NH8goQnevWdS65Vx/arcgis/rest/services/F_DP_Barrios/FeatureServer/0',
@@ -195,7 +196,7 @@ export const BUCARAMANGA: City = {
   division: { singular: 'comuna', plural: 'comunas', count: 17, named: 'Comuna {number} – {name}' },
   unassignedNote: 'Esta área se reparte entre varias comunas o no coincide lo suficiente con una sola.',
   searchExample: 'Cabecera del Llano, Mutis…',
-  map: { center: [7.125, -73.132], zoom: 13 },
+  map: { center: [7.125, -73.132], zoom: 13, label: 'right' },
   source: {
     layerName: 'POT_Barrios',
     layerUrl: 'https://services6.arcgis.com/KmKGWMjOsgTLFBpe/arcgis/rest/services/POT_Barrios/FeatureServer/0',
@@ -218,7 +219,7 @@ export const PEREIRA: City = {
   division: { singular: 'comuna', plural: 'comunas', count: 19, named: 'Comuna {name}' },
   unassignedNote: 'La fuente no asigna una comuna a esta área.',
   searchExample: 'Cuba, Los Álamos…',
-  map: { center: [4.806, -75.711], zoom: 13 },
+  map: { center: [4.806, -75.711], zoom: 13, label: 'left' },
   source: {
     layerName: 'Barrios del municipio de Pereira',
     layerUrl: 'https://services3.arcgis.com/Zdpg0E6lri7EggIc/arcgis/rest/services/Barrios_del_municipio_de_Pereira/FeatureServer/0',
@@ -241,7 +242,7 @@ export const IBAGUE: City = {
   division: { singular: 'comuna', plural: 'comunas', count: 13 },
   unassignedNote: 'Esta área se reparte entre varias comunas o no coincide lo suficiente con una sola.',
   searchExample: 'La Pola, Cádiz…',
-  map: { center: [4.426, -75.199], zoom: 13 },
+  map: { center: [4.426, -75.199], zoom: 13, label: 'bottom' },
   source: {
     layerName: 'Barrios_Ibague',
     layerUrl: 'https://sia.cortolima.gov.co/arcgis/rest/services/Hosted/Barrios_de_Ibague/FeatureServer/0',
@@ -264,7 +265,7 @@ export const MANIZALES: City = {
   division: { singular: 'comuna', plural: 'comunas', count: 12, named: 'Comuna {number} – {name}' },
   unassignedNote: 'La fuente no asigna una comuna a esta área.',
   searchExample: 'Chipre, La Enea…',
-  map: { center: [5.064, -75.487], zoom: 13 },
+  map: { center: [5.064, -75.487], zoom: 13, label: 'top' },
   source: {
     layerName: 'Límite de barrios Municipio de Manizales',
     layerUrl: 'https://sig.manizales.gov.co/wadmzl/rest/services/20_WEB/2021_consulta_catas_urbano_web/FeatureServer/1',
@@ -275,7 +276,7 @@ export const MANIZALES: City = {
   },
 };
 
-/** The first one is what the site root opens, as it did when it was the only city. The rest are in alphabetical order. */
+/** The first one is what a link to an area without a city opens, as it did when it was the only city. The rest are in alphabetical order. */
 export const CITIES: readonly City[] = [
   NEIVA, BARRANQUILLA, BOGOTA, BUCARAMANGA, CALI, CARTAGENA, IBAGUE, MANIZALES, MEDELLIN, PEREIRA,
 ];
@@ -287,11 +288,14 @@ export function cityByCode(code: string): City {
   return city;
 }
 
-/** The city a link opens: that of its area when the id tells it, then the "ciudad" parameter, then the default. */
-export function cityFromUrl(currentUrl: string): City {
+/**
+ * The city a link opens: that of its area when the id tells it, then the "ciudad" parameter. An area
+ * with an unknown id opens the default city, and an address with neither, the map of the country: null.
+ */
+export function cityFromUrl(currentUrl: string): City | null {
   const { searchParams } = new URL(currentUrl);
-  const area = searchParams.get('barrio') ?? '';
-  return CITIES.find(({ code }) => area.startsWith(`${code}-`))
+  const area = searchParams.get('barrio');
+  return CITIES.find(({ code }) => area?.startsWith(`${code}-`))
     ?? CITIES.find(({ slug }) => slug === searchParams.get('ciudad'))
-    ?? CITIES[0];
+    ?? (area ? CITIES[0] : null);
 }

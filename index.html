@@ -26,27 +26,33 @@
     <title>barrios-colombia — Encuentra tu barrio en el mapa</title>
   </head>
   <body>
-    <a class="skip-link" href="#search">Ir al buscador de barrios</a>
-    <div class="app">
+    <a id="skip-link" class="skip-link" href="#city-picker">Ir a la lista de ciudades</a>
+    <div id="app" class="app" data-country>
       <header class="site-header">
         <a class="brand" href="./" aria-label="barrios-colombia, inicio">
           <svg class="brand-mark" viewBox="0 0 42 42" fill="none" aria-hidden="true"><path d="m3 10 15-6 5 13-9 9-11-4Z" fill="#245b9c"/><path d="m23 4 16 6v14l-12-6Z" fill="#167c68"/><path d="m16 29 9-8 14 7-15 10-14-5Z" fill="#82b8cb"/></svg>
           <span>barrios-colombia<span class="brand-dot">.</span></span>
         </a>
-        <span class="city-indicator"><span class="city-dot" aria-hidden="true"></span><span data-city-text="place">Neiva, Huila</span><span class="city-country">Colombia</span></span>
-        <button class="text-button source-trigger" type="button" data-open-sources><span class="icon" data-icon="info"></span><span>Sobre los datos</span></button>
+        <span id="city-indicator" class="city-indicator" hidden><span class="city-dot" aria-hidden="true"></span><span data-city-text="place">Neiva, Huila</span><span class="city-country">Colombia</span></span>
+        <button id="sources-trigger" class="text-button source-trigger" type="button" data-open-sources hidden><span class="icon" data-icon="info"></span><span>Sobre los datos</span></button>
       </header>
 
       <main class="workspace">
         <aside class="sidebar" aria-label="Buscador de barrios">
           <div class="search-panel">
             <div class="sidebar-intro"><h1>Encuentra tu barrio</h1><p>Un nombre. Su lugar en el mapa.</p></div>
-            <form id="search-form" role="search">
+            <form id="search-form" role="search" hidden>
               <label class="sr-only" for="search" data-city-text="search">Buscar un barrio de Neiva</label>
               <div class="search-box"><span class="icon" data-icon="search"></span><input id="search" name="barrio" type="search" placeholder="Timanco, Las Granjas…" autocomplete="off" spellcheck="false" aria-controls="results" /><button id="clear-search" class="icon-button" type="button" aria-label="Borrar búsqueda" hidden><span class="icon" data-icon="close"></span></button><kbd class="search-shortcut" aria-hidden="true">/</kbd></div>
               <div class="filter-row"><label class="sr-only" for="city">Ciudad</label><select id="city" name="ciudad" autocomplete="off"><option value="neiva">Neiva</option></select><label class="sr-only" for="commune" data-city-text="division">Comuna</label><select id="commune" name="comuna"><option value="all">Todas las comunas</option></select></div>
             </form>
           </div>
+
+          <section id="city-picker" class="city-picker" aria-labelledby="city-picker-title" tabindex="-1">
+            <h2 id="city-picker-title">Elige tu ciudad</h2>
+            <p>La recordaremos en este navegador para tu próxima visita.</p>
+            <ul id="city-list" class="results"></ul>
+          </section>
 
           <section id="selection" class="selection" aria-labelledby="selection-name" hidden>
             <button id="close-selection" class="back-button" type="button"><span class="icon" data-icon="back"></span>Volver a resultados</button>
@@ -60,23 +66,24 @@
             <button class="selection-source-link text-button" type="button" data-open-sources>Consultar procedencia y fechas</button>
           </section>
 
-          <section id="results-section" class="results-section" aria-label="Resultados de la búsqueda">
+          <section id="results-section" class="results-section" aria-label="Resultados de la búsqueda" hidden>
             <div class="results-heading"><p id="result-count" role="status" aria-live="polite">Cargando barrios…</p><span class="results-hint">Selecciona para explorar</span></div>
             <ul id="results" class="results"></ul>
             <div id="empty-state" class="empty-state" hidden><span class="empty-icon icon" data-icon="search"></span><h2>No encontramos ese barrio</h2><p data-city-text="empty">Prueba con una parte del nombre o cambia la comuna. La fuente puede no incluir todos los sectores.</p><button id="reset-filters" class="secondary-button" type="button">Ver todas las áreas</button></div>
             <div id="loading-error" class="empty-state" role="alert" hidden><h2>No pudimos cargar los barrios</h2><p id="loading-error-message">Revisa tu conexión e inténtalo de nuevo.</p><button id="retry-data" class="secondary-button" type="button">Reintentar</button></div>
           </section>
 
-          <footer class="sidebar-footer"><span class="footer-mark" aria-hidden="true"></span><span>Hecho para encontrar tu lugar.</span><a id="city-page" class="footer-link" href="/neiva/" data-city-text="list">Lista de barrios de Neiva</a><span class="version">v0.1</span></footer>
+          <footer class="sidebar-footer"><span class="footer-mark" aria-hidden="true"></span><span>Hecho para encontrar tu lugar.</span><a id="city-page" class="footer-link" href="/neiva/" data-city-text="list" hidden>Lista de barrios de Neiva</a><span class="version">v0.1</span></footer>
         </aside>
 
-        <section id="map-section" class="map-shell" aria-label="Mapa de los barrios de Neiva">
-          <div id="map" aria-label="Mapa interactivo. También puedes seleccionar un barrio con el buscador." tabindex="0"></div>
-          <div class="map-place"><span class="place-pin icon" data-icon="pin"></span><div><strong data-city-text="name">Neiva</strong><span><span data-city-text="region">Huila</span>, Colombia</span></div></div>
-          <div class="map-actions" aria-label="Controles del mapa"><button id="zoom-in" class="map-button" type="button" aria-label="Acercar mapa"><span class="icon" data-icon="plus"></span></button><button id="zoom-out" class="map-button" type="button" aria-label="Alejar mapa"><span class="icon" data-icon="minus"></span></button><span class="control-divider"></span><button id="reset-map" class="map-button" type="button" aria-label="Ver todo Neiva" title="Ver todo Neiva"><span class="icon" data-icon="expand"></span></button></div>
-          <div id="tile-error" class="tile-error" role="status" hidden><span>El mapa base no está disponible. Puedes seguir consultando los contornos.</span><button id="retry-tiles" type="button">Reintentar mapa</button></div>
-          <div id="map-tip" class="map-tip"><span class="icon" data-icon="pointer"></span>Selecciona un contorno o busca un barrio</div>
-          <div class="map-legend"><span class="legend-outline" aria-hidden="true"></span><span>Límites de referencia</span><button type="button" data-open-sources aria-label="Acerca de los límites de referencia"><span class="icon" data-icon="info"></span></button></div>
+        <section id="map-section" class="map-shell" aria-label="Mapa de Colombia con las ciudades disponibles">
+          <div id="map" aria-label="Mapa interactivo. También puedes elegir una ciudad en la lista." tabindex="0"></div>
+          <div id="country-place" class="map-place"><span class="place-pin icon" data-icon="pin"></span><div><strong>Colombia</strong><span>Elige una ciudad</span></div></div>
+          <div id="city-place" class="map-place" hidden><span class="place-pin icon" data-icon="pin"></span><div><strong data-city-text="name">Neiva</strong><span><span data-city-text="region">Huila</span>, Colombia</span></div></div>
+          <div class="map-actions" aria-label="Controles del mapa"><button id="zoom-in" class="map-button" type="button" aria-label="Acercar mapa"><span class="icon" data-icon="plus"></span></button><button id="zoom-out" class="map-button" type="button" aria-label="Alejar mapa"><span class="icon" data-icon="minus"></span></button><span class="control-divider"></span><button id="reset-map" class="map-button" type="button" aria-label="Ver todas las ciudades" title="Ver todas las ciudades"><span class="icon" data-icon="expand"></span></button></div>
+          <div id="tile-error" class="tile-error" role="status" hidden><span>El mapa base no está disponible. Puedes seguir usando la lista.</span><button id="retry-tiles" type="button">Reintentar mapa</button></div>
+          <div id="map-tip" class="map-tip" hidden><span class="icon" data-icon="pointer"></span>Selecciona un contorno o busca un barrio</div>
+          <div id="map-legend" class="map-legend" hidden><span class="legend-outline" aria-hidden="true"></span><span>Límites de referencia</span><button type="button" data-open-sources aria-label="Acerca de los límites de referencia"><span class="icon" data-icon="info"></span></button></div>
         </section>
       </main>
     </div>

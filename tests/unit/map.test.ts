@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import L from 'leaflet';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { BOGOTA, NEIVA } from '../../src/cities.ts';
+import { BOGOTA, CITIES, NEIVA } from '../../src/cities.ts';
+import type { City } from '../../src/cities.ts';
 import { createNeighborhoodMap } from '../../src/map.ts';
 import { makeCollection, makeNeighborhood, square } from './fixtures.ts';
 
@@ -10,19 +11,20 @@ const west = makeNeighborhood({ id: 'oeste', name: 'Oeste <b>' }, square(-75.3, 
 const east = makeNeighborhood({ id: 'este', name: 'Este' }, square(-75.2, 3.0));
 
 /** Builds the module on real Leaflet and keeps hold of the objects it creates. */
-function setup({ reducedMotion = true } = {}) {
+function setup({ reducedMotion = true, city = NEIVA as City | null } = {}) {
   vi.stubGlobal('matchMedia', () => ({ matches: reducedMotion }));
   const createMap = vi.spyOn(L, 'map');
   const createTiles = vi.spyOn(L, 'tileLayer');
   const createOutlines = vi.spyOn(L, 'geoJSON');
   const onSelect = vi.fn();
   const onTileError = vi.fn();
-  const api = createNeighborhoodMap(NEIVA, onSelect, onTileError);
+  const onCity = vi.fn();
+  const api = createNeighborhoodMap(city, onSelect, onTileError, onCity);
   const map = createMap.mock.results[0].value as L.Map;
   const tiles = createTiles.mock.results[0].value as L.TileLayer;
   const outline = (id: string) => (createOutlines.mock.results.at(-1)!.value as L.GeoJSON).getLayers()
     .find((layer) => (layer as L.Polygon).feature!.properties.id === id) as L.Polygon;
-  return { api, map, tiles, outline, onSelect, onTileError, createMap };
+  return { api, map, tiles, outline, onSelect, onTileError, onCity, createMap };
 }
 
 let resized: () => void;
@@ -51,6 +53,42 @@ test('changing the city moves the map and credits only its source', () => {
   assert.match(text, /UAECD.*CC BY 4\.0/);
   assert.doesNotMatch(text, /ANSV/);
   assert.ok(map.getBounds().contains(BOGOTA.map.center));
+});
+
+test('the country shows every city, and choosing one leaves only its map', () => {
+  const { api, map, onCity } = setup({ city: null });
+  const labels = () => [...document.querySelectorAll('.city-label')].map((node) => node.textContent);
+  assert.deepEqual(labels(), CITIES.map(({ name }) => name));
+  assert.ok(CITIES.every((city) => map.getBounds().contains(city.map.center)));
+  assert.doesNotMatch(document.querySelector('.leaflet-control-attribution')!.textContent!, /Contornos/);
+  map.eachLayer((layer) => {
+    if (layer instanceof L.CircleMarker && layer.getLatLng().equals(BOGOTA.map.center)) layer.fire('click');
+  });
+  expect(onCity).toHaveBeenCalledExactlyOnceWith(BOGOTA);
+
+  api.setCity(BOGOTA);
+  assert.deepEqual(labels(), []);
+  assert.ok(map.getZoom() === BOGOTA.map.zoom && map.getMinZoom() === 9);
+  api.setCountry();
+  map.setView(NEIVA.map.center, 12, { animate: false });
+  api.fit();
+  assert.equal(labels().length, CITIES.length);
+  assert.ok(CITIES.every((city) => map.getBounds().contains(city.map.center)));
+});
+
+test('the country is framed once the container gets its size', () => {
+  const container = document.getElementById('map')!;
+  let height = 0;
+  const sized = document.createElement('div');
+  sized.id = 'map';
+  Object.defineProperties(sized, { clientWidth: { value: 800 }, clientHeight: { get: () => height } });
+  container.replaceWith(sized);
+  const { map } = setup({ city: null });
+  assert.equal(map.getZoom(), 6);
+  height = 900;
+  resized();
+  assert.equal(map.getZoom(), 7);
+  assert.ok(CITIES.every((city) => map.getBounds().contains(city.map.center)));
 });
 
 test('animations follow the reduced motion preference', () => {

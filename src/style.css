@@ -59,6 +59,12 @@ h1 { margin: 0 0 7px; font-size: 25px; line-height: 1.2; letter-spacing: -.7px; 
 .filter-row > label { color: var(--muted); }
 .filter-row select { color: var(--ink); border: 0; background: #eff4f8; border-radius: 6px; padding: 8px 20px 8px 10px; width: 100%; min-width: 0; font-size: 13px; }
 .filter-row #city { width: auto; flex-shrink: 0; }
+.city-picker { min-height: 0; flex: 1; display: flex; flex-direction: column; }
+.city-picker:focus { outline: none; }
+.city-picker h2 { margin: 0; padding: 20px 24px 5px; font-size: 19px; letter-spacing: -.3px; }
+.city-picker > p { margin: 0; padding: 0 24px 10px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.city-picker .result-button { min-height: 62px; }
+.app[data-country] .sidebar-intro > p { margin-bottom: 0; }
 .results-section { min-height: 0; flex: 1; display: flex; flex-direction: column; }
 .results-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 24px 9px; }
 .results-heading p { margin: 0; color: var(--muted); font-size: 12px; font-weight: 600; }
@@ -129,6 +135,10 @@ dd { margin: 0; font-size: 16px; font-weight: 600; }
 .leaflet-control-attribution a { color: #285b7c; }
 .neighborhood-outline { cursor: pointer; transition: fill-opacity .12s, stroke-width .12s; }
 .leaflet-tooltip.neighborhood-tooltip { padding: 7px 10px; color: var(--ink); font: 600 12px Aptos, 'Segoe UI', sans-serif; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 8px #15364a12; }
+.city-marker { cursor: pointer; }
+.leaflet-tooltip.city-label { padding: 3px 7px; color: var(--ink); font: 600 12px Aptos, 'Segoe UI', sans-serif; border: 1px solid var(--line); border-radius: 5px; box-shadow: none; cursor: pointer; }
+.leaflet-tooltip.city-label:hover { color: var(--blue); border-color: var(--blue); }
+.leaflet-tooltip.city-label::before { display: none; }
 .dialog { color: var(--ink); width: min(520px, calc(100% - 32px)); max-height: calc(100dvh - 48px); border: 1px solid var(--line); border-radius: 16px; padding: 28px; box-shadow: 0 24px 100px #15364a30; }
 .dialog::backdrop { background: #0c2c4070; backdrop-filter: blur(3px); }
 .dialog-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 18px; }
@@ -170,7 +180,11 @@ dd { margin: 0; font-size: 16px; font-weight: 600; }
   .map-shell { flex: 1; min-height: 160px; }
   .sidebar { order: 2; height: 47%; flex-shrink: 0; border-right: 0; border-top: 1px solid #c7d7e2; border-radius: 18px 18px 0 0; margin-top: -12px; position: relative; box-shadow: 0 -4px 16px #15364a0a; }
   .search-panel { padding: 18px 18px 11px; }
-  .sidebar-intro { display: none; }
+  .sidebar-intro, .app[data-country] .search-panel, #country-place { display: none; }
+  .city-picker h2 { padding: 16px 22px 3px; font-size: 18px; }
+  .city-picker > p { padding: 0 22px 6px; font-size: 12px; }
+  .city-picker .result-button { min-height: 54px; }
+  .leaflet-tooltip.city-label { padding: 1px 5px; font-size: 11px; }
   .search-box { height: 46px; }
   .search-box input { font-size: 16px; }
   .search-shortcut { display: none; }
