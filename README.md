@@ -8,7 +8,7 @@ Repositorio público: [DavidValenciaX/barrios-colombia](https://github.com/David
 
 ## Primera versión
 
-- 266 áreas de Neiva y 1000 sectores catastrales urbanos de Bogotá, con sus contornos y miniaturas de cada geometría.
+- 266 áreas de Neiva y 1091 sectores catastrales de Bogotá, con sus contornos y miniaturas de cada geometría.
 - Búsqueda sin distinción de tildes, mayúsculas ni orden de las palabras.
 - Cambio de ciudad, y filtro por comuna o localidad, incluidos los registros sin asignar.
 - Selección desde la lista o el mapa, zoom al contorno y área aproximada en hectáreas.
@@ -39,7 +39,7 @@ Los registros son áreas de referencia de la capa publicada: no representan un c
 
 ### Bogotá
 
-Fuente: [Sector Catastral](https://datosabiertos.bogota.gov.co/dataset/sector-catastral), de la Unidad Administrativa Especial de Catastro Distrital (UAECD), publicado por IDECA con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se importan los 1000 sectores urbanos, que la fuente describe como barrios; las veredas y los sectores mixtos quedan fuera. La localidad se calcula con la capa oficial de localidades: 33 sectores repartidos entre varias quedan sin asignar.
+Fuente: [Sector Catastral](https://datosabiertos.bogota.gov.co/dataset/sector-catastral), de la Unidad Administrativa Especial de Catastro Distrital (UAECD), publicado por IDECA con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Se importan los 1000 sectores urbanos, que la fuente describe como barrios, y los 91 mixtos, que son rurales con características urbanas; las veredas quedan fuera. La localidad se calcula con la capa oficial de localidades: 35 sectores repartidos entre varias quedan sin asignar.
 
 ### Actualizar
 

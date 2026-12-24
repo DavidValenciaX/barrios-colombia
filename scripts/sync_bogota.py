@@ -1,4 +1,4 @@
-"""Import Bogotá's urban cadastral sectors (UAECD / IDECA) without third-party Python dependencies.
+"""Import Bogotá's urban and mixed cadastral sectors (UAECD / IDECA) without third-party Python dependencies.
 
 The sector layer does not say which "localidad" each sector belongs to. It is calculated by
 overlaying the official layer of localidades, and left empty when no single one holds nearly all
@@ -25,7 +25,8 @@ DATASET = "https://datosabiertos.bogota.gov.co/api/3/action/package_show?id=sect
 
 CODE = "11001"
 BOUNDS = (-74.46, 3.72, -73.98, 4.85)
-URBAN = 0  # SCATIPO: 0 urban ("barrios"), 1 rural ("veredas"), 2 mixed.
+# SCATIPO: urban ones are "barrios" and mixed ones, rural land with urban features. 1, "veredas", is left out.
+SECTOR_TYPES = {0: "urbano", 2: "mixto"}
 TOLERANCE = 0.00001  # Degrees, about one meter: the API simplifies the outlines this much.
 LOCALITY_COUNT = 20
 MINIMUM_SHARE = 0.9
@@ -109,7 +110,7 @@ def read_localities(collection):
 
 
 def main():
-    where = f"SCATIPO={URBAN}"
+    where = f"SCATIPO IN ({','.join(map(str, SECTOR_TYPES))})"
     query_url = query(SECTORS, where, maxAllowableOffset=f"{TOLERANCE:.5f}")
     localities_url = query(LOCALITIES, "1=1")
     urls = [
@@ -133,8 +134,8 @@ def main():
         source_id = clean_text(source.get("SCACODIGO")) or ""
         if not re.fullmatch(r"[0-9]{6}", source_id):
             raise ValueError("A source record has no valid cadastral code.")
-        if not is_integer(source.get("SCATIPO")) or source["SCATIPO"] != URBAN:
-            raise ValueError("The source returned a sector that is not urban.")
+        if not is_integer(source.get("SCATIPO")) or source["SCATIPO"] not in SECTOR_TYPES:
+            raise ValueError("The source returned a sector that is neither urban nor mixed.")
         identifier = f"{CODE}-{source_id}-{slug(original_name)}"
         geometry = validate_and_round_geometry(feature.get("geometry"), BOUNDS)
         locality = assign_locality(locality_shares(geometry, sides))
@@ -153,6 +154,7 @@ def main():
                 "source": "Catastro Distrital (UAECD)",
                 "approvalReference": None,
                 "sourceId": source_id,
+                "sectorType": SECTOR_TYPES[source["SCATIPO"]],
             },
             "geometry": geometry,
         })
@@ -176,10 +178,11 @@ def main():
         "licenseUrl": clean_text(package.get("license_url")),
         "coordinateSystem": "WGS84 (EPSG:4326)", "featureCount": len(features),
         "unassignedCommuneCount": sum(f["properties"]["commune"] is None for f in features),
+        "sectorTypeCounts": dict(Counter(f["properties"]["sectorType"] for f in features)),
         "geometryCounts": dict(Counter(f["geometry"]["type"] for f in features)),
         "sha256": digest,
         "notes": [
-            "Solo se incluyen los sectores catastrales urbanos; las veredas y los sectores mixtos quedan fuera.",
+            "Se incluyen los sectores catastrales urbanos y mixtos; los rurales (veredas) quedan fuera.",
             "Los sectores catastrales no equivalen a un conteo certificado de barrios oficiales vigentes.",
             f"La API simplifica los contornos con una tolerancia de {TOLERANCE:.5f} grados, cerca de un metro.",
             "La localidad no viene en la capa: se calcula por superposición con la capa oficial de localidades "
@@ -194,7 +197,7 @@ def main():
         (output / "bogota.geojson", serialized),
         (output / "bogota.meta.json", json.dumps(meta, ensure_ascii=False, indent=2) + "\n"),
     ])
-    print(f"Imported {len(features)} urban sectors. SHA-256: {digest}")
+    print(f"Imported {len(features)} sectors. SHA-256: {digest}")
     print(f"Records without an assigned localidad: {meta['unassignedCommuneCount']}")
 
 

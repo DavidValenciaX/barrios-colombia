@@ -67,7 +67,9 @@ export function createNeighborhoodMap(
         layers.set(id, path);
       },
     });
-    allBounds = group.getBounds();
+    // Mixed sectors can be far away: the whole city is framed by its neighborhoods, when it has any.
+    const framed = collection.features.filter(({ properties }) => properties.sectorType !== 'mixto');
+    allBounds = framed.length ? L.latLngBounds(framed.flatMap(({ geometry }) => geometryBounds(geometry))) : group.getBounds();
   }
 
   function setVisible(features: Neighborhood[], selection: string | null) {

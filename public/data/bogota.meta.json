@@ -5,24 +5,28 @@
   "publisher": "Unidad Administrativa Especial de Catastro Distrital (UAECD)",
   "layerName": "Sector catastral",
   "layerUrl": "https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/catastro/sectorcatastral/MapServer/0",
-  "queryUrl": "https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/catastro/sectorcatastral/MapServer/0/query?where=SCATIPO%3D0&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID&f=geojson&maxAllowableOffset=0.00001",
+  "queryUrl": "https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/catastro/sectorcatastral/MapServer/0/query?where=SCATIPO+IN+%280%2C2%29&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID&f=geojson&maxAllowableOffset=0.00001",
   "localitiesUrl": "https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/ordenamientoterritorial/localidad/MapServer/0/query?where=1%3D1&outFields=%2A&outSR=4326&returnGeometry=true&orderByFields=OBJECTID&f=geojson",
   "metadataUrl": "https://datosabiertos.bogota.gov.co/api/3/action/package_show?id=sector-catastral",
-  "retrievedAt": "2026-12-24T19:51:38.886126+00:00",
+  "retrievedAt": "2026-12-24T20:03:30.275259+00:00",
   "datasetUpdatedAt": "2026-11-29",
   "cartographyDate": null,
   "license": "Creative Commons Attribution 4.0",
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "coordinateSystem": "WGS84 (EPSG:4326)",
-  "featureCount": 1000,
-  "unassignedCommuneCount": 33,
-  "geometryCounts": {
-    "Polygon": 995,
-    "MultiPolygon": 5
+  "featureCount": 1091,
+  "unassignedCommuneCount": 35,
+  "sectorTypeCounts": {
+    "urbano": 1000,
+    "mixto": 91
   },
-  "sha256": "f19467012c4183c6fa1cc4eee93733807642ae249d1ca7228da2690a7508dd1d",
+  "geometryCounts": {
+    "Polygon": 1085,
+    "MultiPolygon": 6
+  },
+  "sha256": "298414d5c842ea180c9f2a97c31b138776d9f7da65248c91d83adac1a1d3c1c8",
   "notes": [
-    "Solo se incluyen los sectores catastrales urbanos; las veredas y los sectores mixtos quedan fuera.",
+    "Se incluyen los sectores catastrales urbanos y mixtos; los rurales (veredas) quedan fuera.",
     "Los sectores catastrales no equivalen a un conteo certificado de barrios oficiales vigentes.",
     "La API simplifica los contornos con una tolerancia de 0.00001 grados, cerca de un metro.",
     "La localidad no viene en la capa: se calcula por superposición con la capa oficial de localidades y queda sin asignar si ninguna contiene al menos el 90 % del área.",

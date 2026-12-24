@@ -119,6 +119,18 @@ test('fits one neighborhood or the whole city, and does nothing without data', (
   assert.equal(fitBounds.mock.lastCall![1]!.maxZoom, 13.5);
 });
 
+test('the whole city is framed by its neighborhoods, without far mixed sectors', () => {
+  const { api, map } = setup();
+  const mixed = makeNeighborhood({ id: 'mixto', sectorType: 'mixto' }, square(-75.2, 3.0));
+  api.setData(makeCollection(west, mixed));
+  api.fit();
+  assert.ok(map.getBounds().contains([2.905, -75.295]));
+  assert.ok(!map.getBounds().contains([3.005, -75.195]));
+  api.setData(makeCollection(mixed));
+  api.fit();
+  assert.ok(map.getBounds().contains([3.005, -75.195]));
+});
+
 test('the tile warning clears only after a full load without failures', () => {
   const { api, tiles, onTileError } = setup();
   onTileError.mockClear();

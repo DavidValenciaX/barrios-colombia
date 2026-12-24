@@ -2,7 +2,7 @@
 
 ## Sin publicar
 
-- Bogotá: 1000 sectores catastrales urbanos de la UAECD (CC BY 4.0), con filtro por localidad, importador propio y páginas estáticas en `/bogota/`.
+- Bogotá: 1091 sectores catastrales de la UAECD, 1000 urbanos y 91 mixtos (CC BY 4.0), con filtro por localidad, importador propio y páginas estáticas en `/bogota/`.
 - Selector de ciudad, con dirección propia (`?ciudad=bogota`) y soporte de Atrás y Adelante. Los enlaces de Neiva no cambian.
 
 ## 0.1.0 — 2026-12-15

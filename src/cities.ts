@@ -74,7 +74,7 @@ export const BOGOTA: City = {
     layerUrl: 'https://serviciosgis.catastrobogota.gov.co/arcgis/rest/services/catastro/sectorcatastral/MapServer/0',
     attribution: 'Catastro Bogotá (UAECD) / IDECA, CC BY 4.0',
     description: 'de la Unidad Administrativa Especial de Catastro Distrital (UAECD), publicada por IDECA con licencia CC BY 4.0.',
-    note: 'Son los sectores catastrales urbanos: pueden diferir de los barrios que reconoce cada comunidad y no incluyen veredas ni sectores mixtos. Los contornos están simplificados con una tolerancia cercana a un metro. La localidad se calcula superponiendo la capa oficial de localidades; si menos del 90 % del área cae en una sola, queda sin asignar.',
+    note: 'Son los sectores catastrales urbanos y los mixtos, que son rurales con características urbanas; no se incluyen veredas. Pueden diferir de los barrios que reconoce cada comunidad. Los contornos están simplificados con una tolerancia cercana a un metro. La localidad se calcula superponiendo la capa oficial de localidades; si menos del 90 % del área cae en una sola, queda sin asignar.',
     licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
 };

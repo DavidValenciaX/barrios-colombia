@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'vitest';
 import type { Polygon } from 'geojson';
 import { BOGOTA, CITIES, cityByCode, cityFromUrl, NEIVA } from '../../src/cities.ts';
-import { areaHectares, communeLabel, formatRetrievedAt, geometryBounds, readFilterState, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
+import { areaHectares, communeLabel, formatRetrievedAt, geometryBounds, neighborhoodSlugs, readFilterState, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
 import type { Neighborhood, NeighborhoodCollection } from '../../src/data.ts';
 
 const text = readFileSync(new URL('../../public/data/neiva.geojson', import.meta.url), 'utf8');
@@ -187,8 +187,8 @@ const bogotaMetadata = JSON.parse(readFileSync(new URL('../../public/data/bogota
 
 test('the Bogotá snapshot is complete, unchanged and only takes ids of its own city', () => {
   validateCollection(bogota, BOGOTA);
-  assert.equal(bogota.features.length, 1000);
-  assert.equal(bogotaMetadata.featureCount, 1000);
+  assert.equal(bogota.features.length, 1091);
+  assert.equal(bogotaMetadata.featureCount, 1091);
   const bytes = readFileSync(new URL('../../public/data/bogota.geojson', import.meta.url));
   assert.equal(createHash('sha256').update(bytes).digest('hex'), bogotaMetadata.sha256);
   assert.equal(searchNeighborhoods(bogota.features, '', 'unassigned').length, bogotaMetadata.unassignedCommuneCount);
@@ -203,7 +203,21 @@ test('the Bogotá snapshot is complete, unchanged and only takes ids of its own 
       names.set(properties.commune, properties.communeName!);
     }
   }
-  assert.equal(names.size, 19); // Every localidad but Sumapaz, which is rural.
+  assert.equal(names.size, BOGOTA.division.count);
+});
+
+test('mixed sectors never change the address of a neighborhood already published', () => {
+  const urban = bogota.features.filter(({ properties }) => properties.sectorType === 'urbano');
+  assert.equal(urban.length, 1000);
+  const [before, after] = [neighborhoodSlugs(urban), neighborhoodSlugs(bogota.features)];
+  for (const [id, slug] of before) assert.equal(after.get(id), slug);
+  assert.equal(new Set(after.values()).size, bogota.features.length);
+  const slugOf = (type: string, name: string) => bogota.features
+    .filter(({ properties }) => properties.sectorType === type && properties.name === name).map(({ properties }) => after.get(properties.id)!);
+  assert.deepEqual(slugOf('urbano', 'San Isidro'), ['san-isidro']);
+  assert.match(slugOf('mixto', 'San Isidro')[0], /^san-isidro-\d{6}$/);
+  // Two mixed sectors that share a name are told apart too.
+  assert.ok(slugOf('mixto', 'Centro Usme').every((slug) => /^centro-usme-\d{6}$/.test(slug)));
 });
 
 test('each city validates its own coordinates and divisions', () => {

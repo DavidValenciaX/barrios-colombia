@@ -343,11 +343,11 @@ test('changing to Bogotá loads its areas, and Back returns to Neiva with its se
   await expect(search).toBeEnabled();
   await search.fill('timanco');
   await page.getByLabel('Ciudad', { exact: true }).selectOption('bogota');
-  await expect(page.locator('#result-count')).toHaveText('1000 áreas disponibles');
-  await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(1000);
+  await expect(page.locator('#result-count')).toHaveText('1091 áreas disponibles');
+  await expect(page.locator('.leaflet-overlay-pane .neighborhood-outline')).toHaveCount(1091);
   await expect(page.locator('.leaflet-control-attribution')).toContainText('CC BY 4.0');
   await expect(page.locator('.leaflet-control-attribution')).not.toContainText('ANSV');
-  await page.getByLabel('Localidad', { exact: true }).selectOption({ label: 'Suba (110)' });
+  await page.getByLabel('Localidad', { exact: true }).selectOption({ label: 'Suba (115)' });
   await search.fill('rincon');
   await page.locator('.result-button').first().click();
   await expect(page.locator('#selection-commune')).toHaveText('Localidad de Suba');
@@ -375,9 +375,23 @@ test('an area of Bogotá has a static page that links back to its contour', asyn
 test('both cities fit a 320 px wide screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/?ciudad=bogota');
-  await expect(page.locator('#result-count')).toHaveText('1000 áreas disponibles');
+  await expect(page.locator('#result-count')).toHaveText('1091 áreas disponibles');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const attribution = await page.locator('.leaflet-control-attribution').boundingBox();
   const sidebar = await page.locator('.sidebar').boundingBox();
   expect(attribution!.y + attribution!.height).toBeLessThanOrEqual(sidebar!.y + 1);
+});
+
+test('a far mixed sector can be found, and the whole city view returns to the neighborhoods', async ({ page }) => {
+  await page.goto('/?ciudad=bogota');
+  const search = page.getByRole('searchbox');
+  await expect(search).toBeEnabled();
+  const quiroga = page.locator('[data-neighborhood-id$="-quiroga-i"]');
+  await expect(quiroga).toBeInViewport();
+  await search.fill('nazareth');
+  await search.press('Enter');
+  await expect(page.locator('#selection-commune')).toHaveText('Localidad de Sumapaz');
+  await expect(page.locator('.neighborhood-outline[data-selected="true"]')).toBeInViewport();
+  await page.getByRole('button', { name: 'Ver todo Bogotá' }).click();
+  await expect(quiroga).toBeInViewport();
 });

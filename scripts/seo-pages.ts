@@ -157,13 +157,14 @@ function neighborhoodPage(city: City, feature: Neighborhood, slugs: Map<string, 
   const { properties } = feature;
   const path = neighborhoodPath(city, slugs.get(properties.id)!);
   const { division, place } = city;
+  const mixed = properties.sectorType === 'mixto';
   const commune = communeLabel(properties);
   // "Comuna 6" works as a name inside a sentence; "localidad de Suba" starts in lower case.
   const communeInText = properties.communeName ? commune.charAt(0).toLowerCase() + commune.slice(1) : commune;
   const area = `${numberFormat.format(areaHectares(feature.geometry))} ha`;
   const [latitude, longitude] = center(feature);
   const name = escapeHtml(properties.name);
-  const title = `${properties.name}, barrio de ${city.titlePlace} — ${commune} | barrios-colombia`;
+  const title = `${properties.name}, ${mixed ? 'sector mixto' : 'barrio'} de ${city.titlePlace} — ${commune} | barrios-colombia`;
   const description = properties.commune === null
     ? `${properties.name} es un área de ${place}, de unas ${area}, sin ${division.singular} asignada. Consulta su contorno en el mapa.`
     : `${properties.name} es un área de la ${communeInText} de ${place}, de unas ${area}. Consulta su contorno en el mapa y los barrios vecinos de la ${division.singular}.`;
@@ -180,7 +181,7 @@ function neighborhoodPage(city: City, feature: Neighborhood, slugs: Map<string, 
           <dl class="facts">
             <div><dt>Ciudad</dt><dd>${place}</dd></div>
             <div><dt>${capitalize(division.singular)}</dt><dd>${properties.commune === null ? `Sin asignar. ${city.unassignedNote}` : escapeHtml(properties.communeName ?? commune)}</dd></div>
-            <div><dt>Área aproximada</dt><dd>${area}</dd></div>
+${mixed ? '            <div><dt>Tipo de sector</dt><dd>Mixto: suelo rural con características urbanas</dd></div>\n' : ''}            <div><dt>Área aproximada</dt><dd>${area}</dd></div>
             <div><dt>Centro aproximado</dt><dd>${latitude}, ${longitude}</dd></div>
             <div><dt>Fuente del contorno</dt><dd>${escapeHtml(properties.source || 'Sin especificar')}</dd></div>
           </dl>

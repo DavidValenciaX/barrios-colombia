@@ -16,6 +16,8 @@ export interface NeighborhoodProperties {
   source: string | null;
   approvalReference: string | null;
   sourceId: number | string;
+  /** Only in Bogotá: "mixto" is rural land with urban features. */
+  sectorType?: 'urbano' | 'mixto';
 }
 
 export type Neighborhood = Feature<Polygon | MultiPolygon, NeighborhoodProperties>;
@@ -86,16 +88,20 @@ export function slugify(value: string): string {
 /**
  * The slug of each area's static page, keyed by id. Names that would share a slug keep it
  * with their source id appended, so every page keeps the same address between builds.
+ * A mixed sector never affects the slug of a neighborhood: those were published first.
  */
 export function neighborhoodSlugs(features: readonly Neighborhood[]): Map<string, string> {
   const counts = new Map<string, number>();
+  const mixed = new Map<string, number>();
   for (const { properties } of features) {
     const slug = slugify(properties.name);
-    counts.set(slug, (counts.get(slug) ?? 0) + 1);
+    const group = properties.sectorType === 'mixto' ? mixed : counts;
+    group.set(slug, (group.get(slug) ?? 0) + 1);
   }
   return new Map(features.map(({ properties }) => {
     const slug = slugify(properties.name) || String(properties.sourceId);
-    return [properties.id, counts.get(slug)! > 1 ? `${slug}-${properties.sourceId}` : slug];
+    const shared = properties.sectorType === 'mixto' ? counts.has(slug) || mixed.get(slug)! > 1 : counts.get(slug)! > 1;
+    return [properties.id, shared ? `${slug}-${properties.sourceId}` : slug];
   }));
 }
 

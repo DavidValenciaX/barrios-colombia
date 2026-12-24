@@ -94,6 +94,11 @@ class MainTest(unittest.TestCase):
         self.assertEqual(meta["sha256"], hashlib.sha256(text).hexdigest())
         self.assertEqual((meta["license"], meta["datasetUpdatedAt"]), ("CC BY", "2026-11-29"))
 
+    def test_labels_mixed_sectors(self):
+        collection, meta, _ = self.run_main({}, {"SCACODIGO": "102113", "SCATIPO": 2})
+        self.assertEqual([f["properties"]["sectorType"] for f in collection["features"]], ["urbano", "mixto"])
+        self.assertEqual(meta["sectorTypeCounts"], {"urbano": 1, "mixto": 1})
+
     def test_rejects_unusable_records(self):
         for sectors in ([{"SCANOMBRE": " "}], [{"SCACODIGO": "12"}], [{"SCACODIGO": None}], [{"SCATIPO": 1}], [{}, {}]):
             with self.subTest(sectors), self.assertRaises(ValueError):

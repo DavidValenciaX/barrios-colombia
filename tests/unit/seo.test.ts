@@ -94,3 +94,11 @@ test('each city has its own pages, source and words, and the home page takes the
   assert.match(sitemap, /<loc>https:\/\/example\.test\/<\/loc><lastmod>2026-03-04</);
   assert.match(sitemap, /\/neiva\/altico\/<\/loc><lastmod>2026-01-02</);
 });
+
+test('a mixed sector is not presented as a neighborhood', () => {
+  const mixed = makeNeighborhood({ name: 'Nazareth Urbano', municipalityCode: '11001', sectorType: 'mixto' });
+  const html = buildSeoFiles([{ city: BOGOTA, collection: makeCollection(mixed), metadata: null }])
+    .find(({ fileName }) => fileName === 'bogota/nazareth-urbano/index.html')!.source;
+  assert.match(html, /<title>Nazareth Urbano, sector mixto de Bogotá/);
+  assert.match(html, /<dt>Tipo de sector<\/dt><dd>Mixto/);
+});
