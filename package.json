@@ -8,9 +8,12 @@
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "test": "node tests/vitest.mjs run",
+    "test:watch": "node tests/vitest.mjs",
+    "test:coverage": "node tests/vitest.mjs run --coverage",
     "test:e2e": "playwright test",
     "test:data": "python -m unittest discover -s tests/python",
+    "test:data:coverage": "python -m coverage run -m unittest discover -s tests/python && python -m coverage report",
     "data:sync": "python scripts/sync_neiva.py",
     "og:image": "node --experimental-strip-types scripts/og-image.ts"
   },
@@ -19,7 +22,10 @@
     "@playwright/test": "^1.58.0",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

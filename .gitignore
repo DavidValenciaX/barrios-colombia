@@ -6,6 +6,8 @@ dist/
 .cache/
 playwright-report/
 test-results/
+coverage/
+.coverage
 __pycache__/
 *.pyc
 *.log

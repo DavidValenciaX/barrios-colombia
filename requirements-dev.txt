@@ -1,0 +1,2 @@
+# Solo para medir la cobertura; el importador no tiene dependencias externas.
+coverage>=7.6,<8

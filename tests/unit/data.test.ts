@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import test from 'node:test';
+import { test } from 'vitest';
 import type { Polygon } from 'geojson';
 import { areaHectares, communeLabel, formatRetrievedAt, geometryBounds, readFilterState, normalize, searchNeighborhoods, selectedUrl, validateCollection } from '../../src/data.ts';
 import type { Neighborhood, NeighborhoodCollection } from '../../src/data.ts';

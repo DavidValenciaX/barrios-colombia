@@ -44,14 +44,24 @@ El importador comprueba el conteo de la API y las coordenadas, conserva la proce
 ## Verificación
 
 ```sh
-npm test
-npm run test:data
-npm run build
+npm test                 # unitarias de TypeScript (Vitest)
+npm run test:data        # unitarias del importador (unittest)
+npm run build            # tipos y compilación
 npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
 Las pruebas de navegador simulan las teselas: no envían tráfico automático a OpenStreetMap. Comprueban búsqueda, filtros, selección, enlaces, teclado, fallos de datos y de teselas, y la distribución en pantallas de hasta 320 px. Las pruebas de geometría comprueban también el hash de la copia de datos y las áreas de polígonos con huecos.
+
+### Cobertura
+
+```sh
+npm run test:coverage                          # TypeScript: resumen y coverage/index.html
+python -m pip install -r requirements-dev.txt  # solo la primera vez
+npm run test:data:coverage                     # Python
+```
+
+Ambos comandos fallan si la cobertura baja de los mínimos definidos en [vitest.config.ts](vitest.config.ts) y [.coveragerc](.coveragerc). Solo miden las pruebas unitarias; `scripts/og-image.ts` queda fuera porque necesita un navegador real.
 
 ## Páginas para buscadores
 

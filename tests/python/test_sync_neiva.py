@@ -1,5 +1,6 @@
 """Unit tests for the offline parts of the Neiva importer (no network access)."""
 
+import io
 import json
 import sys
 import tempfile
@@ -56,6 +57,22 @@ class HelpersTest(unittest.TestCase):
     def test_iso_timestamp(self):
         self.assertEqual(sync_neiva.iso_timestamp(0), None)
         self.assertEqual(sync_neiva.iso_timestamp(1_000), "1970-01-01T00:00:01+00:00")
+
+
+class FetchTest(unittest.TestCase):
+    def fetch(self, body):
+        with mock.patch.object(sync_neiva.urllib.request, "urlopen", return_value=io.BytesIO(body)) as urlopen:
+            return sync_neiva.fetch_json("https://example.test/layer"), urlopen
+
+    def test_returns_the_parsed_response_and_identifies_itself(self):
+        data, urlopen = self.fetch(b'{"count": 2}')
+        self.assertEqual(data, {"count": 2})
+        self.assertIn("barrios-colombia", urlopen.call_args.args[0].get_header("User-agent"))
+        self.assertGreater(urlopen.call_args.kwargs["timeout"], 0)
+
+    def test_arcgis_errors_sent_with_status_200_are_raised(self):
+        with self.assertRaisesRegex(RuntimeError, "Invalid query"):
+            self.fetch(b'{"error": {"message": "Invalid query"}}')
 
 
 class GeometryTest(unittest.TestCase):
@@ -190,6 +207,17 @@ class MainTest(unittest.TestCase):
         for properties in ({"fid": 7, "nom_barrio": "  "}, {"fid": True, "nom_barrio": "ALTICO"}, {"fid": "7", "nom_barrio": "ALTICO"}):
             with self.subTest(properties=properties), self.assertRaises(ValueError):
                 self.run_main(properties)
+
+    def test_rejects_duplicate_identifiers_without_writing(self):
+        responses = self.fake_responses({"fid": 7, "nom_barrio": "ALTICO"})
+        responses[0]["features"] *= 2
+        responses[1]["count"] = 2
+        with mock.patch.object(sync_neiva, "write_atomically") as write, \
+                mock.patch.object(sync_neiva.concurrent.futures, "ThreadPoolExecutor") as pool:
+            pool.return_value.__enter__.return_value.map.return_value = responses
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                sync_neiva.main()
+        write.assert_not_called()
 
 
 if __name__ == "__main__":
